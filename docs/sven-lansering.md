@@ -57,6 +57,7 @@ Autonom læring i produksjon, en komplett historisk kildekatalog, ny generell an
 | Inkludert kapasitet, periode og funksjons-/modelltilgang for hvert nivå | Åpent. | Simen, med målt kostnadsgrunnlag fra implementeringen, før SVEN-L05 og SVEN-L06 ferdigstilles. |
 | Kjøp av ekstra kapasitet, pris, utløp og overføring til ny periode | Simen bekreftet 26. november at ekstra kapasitet skal kunne kjøpes. Pris, mengde og utløps-/overføringsvilkår gjenstår. Previewens gratis påfyll er ikke et produktvilkår. | Simen, før SVEN-L06 ferdigstilles. |
 | Mobilklientens kilde og funksjonsinventar | Bekreftet 26. november: privat Sites-repo, `preview/sven-cost`, commit `55bfa030951d4736a0c06e50eb62e35a387f7640`, rot `dist/`. Se [inventaret](sven-mobilinventar.md). | SVEN-L01 lukket; samlet produksjonspakke gjenstår i SVEN-L08. |
+| Mobiladresse og forside | Simen bekreftet 1. desember: mobilklienten på `/mobil/`, med automatisk videresending når forsiden åpnes fra en mobiltelefon. Desktop beholder dagens forside. | Inngår i SVEN-L08 og mobilkontroll før lansering. |
 
 Demoens 100 000 tokens og påfyll på 25 % er ikke vedtatte lanseringskvoter. Priser og produktvilkår skal ikke utledes fra disse tallene. Åpne prisvalg stopper ikke arbeid med kontoer, lagring og konfigurerbare kvoter.
 
@@ -148,14 +149,17 @@ Grunnlag: [forespørselslageret](../server/sven/preview-requests.mjs) og [køarb
 
 ### SVEN-L08 Komplett mobilflyt og produksjonspakke
 
-**Frist:** 3. desember. **Avhengigheter:** SVEN-L01, SVEN-L03 til SVEN-L05 og SVEN-L07. Øvrig produktarbeid kan ferdigstilles før betalingskoblingen i SVEN-L06. **Status:** Åpen.
+**Frist:** 3. desember. **Avhengigheter:** SVEN-L01, SVEN-L03 til SVEN-L05 og SVEN-L07. Øvrig produktarbeid kan ferdigstilles før betalingskoblingen i SVEN-L06. **Status:** Samlet pakking og lokal brukerreise implementert 1. desember; live modell, ekte e-post og faktisk plattformutrulling gjenstår.
 
-- [ ] Klient, chat-, fil-, følge- og arbeidsruter inngår i en repeterbar utrulling og kan konfigureres for produksjon med kundetilgangskontroll.
+- [x] Klient, chat-, fil-, følge- og arbeidsruter inngår i én repeterbar pakke med registrerte refs og filkontrollsummer. `/mobil/`, telefonvideresending og retur fra konto/e-post er prøvd lokalt. Produksjonsruter krever eksplisitt aktivering og ordinær kundetilgangskontroll.
+- [ ] Koble den verifiserte samlede pakken til publiseringsløpet, og kontroller faktisk runtime, køtrigger, migrering, leveranse og tilbakeføring før produksjonsaktivering. Senere datapublisering må bevare mobil og Sven.
 - [ ] Hele reisen registrering → spørsmål → kilder → oppfølging → prosjekt → eksport → gjenåpning fungerer med ekte modellkall.
 - [ ] Alle synlige funksjoner i inventaret er koblet til reell serverfunksjonalitet; modellvalg og kontotype er konsistente.
 - [ ] Tastatur, kildeåpning, venting, nettverksbrudd, bakgrunnsmodus og avbrudd gir forståelig status uten utilsiktet ny innsending.
 - [ ] Alle synlige eksportformater og dokumentredigering er prøvd; original og endret versjon kan åpnes i relevant filprogram.
 - [ ] Deling viser en fast, valgt analyseversjon, og forhåndsvisningen viser innholdet som mottakeren faktisk får.
+
+Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspakke.md). Alle 194 backendtester og 245 frontendtester består. Lokal komplett brukerreise og de tre eksisterende mobilreisene består med kontrollert modell og lokal køtransport; dette erstatter ikke live modell/e-post eller faktisk Vercel-kø.
 
 ### SVEN-L09 Personvern, drift og tilbakeføring
 

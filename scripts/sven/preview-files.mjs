@@ -3,6 +3,7 @@ import { exportFile, fileTypes, normalizeExport } from '../../server/sven/file-e
 import { editOfficeFile, relatedOfficeParts } from '../../server/sven/office-edit.mjs'
 import { visionImport } from '../../server/sven/vision-import.mjs'
 import { runtimeCustomerAccess } from '../../server/customer/runtime.mjs'
+import { svenEnabled } from '../../server/sven/deployment.mjs'
 
 const maxEncodedUpload = 4 * Math.ceil(maxUploadBytes / 3)
 
@@ -19,12 +20,12 @@ function fileResponse(res, format, bytes, title) {
   return res.end()
 }
 
-export function previewFiles({ environment = process.env.VERCEL_ENV, readVisual, createVisual=visionImport, access = runtimeCustomerAccess } = {}) {
+export function previewFiles({ environment = process.env.VERCEL_ENV, productionEnabled=process.env.FELLESTALL_SVEN_ENABLED==='true', readVisual, createVisual=visionImport, access = runtimeCustomerAccess } = {}) {
   return async function handle(req, res) {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     const error = (status, message) => res.status(status).json({ error: message })
-    if (environment !== 'preview') return error(404, 'Sven preview er utilgjengelig.')
+    if (!svenEnabled(environment,productionEnabled)) return error(404, 'Sven er utilgjengelig.')
     if (req.method !== 'POST') return error(405, 'Metoden støttes ikke.')
     let customer
     try { customer = await access.authorize(req) }

@@ -17,6 +17,7 @@ import { buildPolicyEvidence, finishPolicy } from '../../server/sven/policy-insi
 import { financeLenses } from '../../server/sven/finance-insights.mjs'
 import { runAnalysisCode } from '../../server/sven/run-analysis-code.mjs'
 import { runtimeCustomerAccess } from '../../server/customer/runtime.mjs'
+import { svenEnabled } from '../../server/sven/deployment.mjs'
 
 const model = 'claude-sonnet-5-5'
 const previewModels = [
@@ -63,6 +64,7 @@ async function resolveSources(question, signal, loadSnapshot, options, refresh) 
 
 export function hostedPreview({
   environment = process.env.VERCEL_ENV,
+  productionEnabled = process.env.FELLESTALL_SVEN_ENABLED==='true',
   apiKey = process.env.SVEN_ANTHROPIC_API_KEY,
   createRequest = claudeTransport,
   countTokens = countClaudeTokens,
@@ -241,7 +243,7 @@ export function hostedPreview({
   const handle = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     const send = (status, body) => res.status(status).json(body)
-    if (environment !== 'preview') return send(404, { error: 'Previewen er utilgjengelig.' })
+    if (!svenEnabled(environment,productionEnabled)) return send(404, { error: 'Sven er utilgjengelig.' })
     try {
     const customer = await access.authorize(req)
     if (req.method === 'GET') return send(200, { configured: Boolean(apiKey), model, models: previewModels, effortLevels, files: true,

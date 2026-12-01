@@ -59,7 +59,7 @@ Klargjøringen krever eksakt baseline og uendret sporet kilde. Den kopierer kun 
 
 Før klienten startes, hentes den faktiske økten fra serveren. Nettlesercache og filbase får et eget navn per kundekonto; gammel lokal testkonto importeres ikke automatisk. Lokal `session: true` og direkte navigasjon til `#sven` gir ikke innlogging. Passord, sesjonstoken og gjenopprettingstoken lagres ikke i nettleserlageret. Gjenopprettingstokenet tas ut av adressefeltet og beholdes kun i minnet mens nytt passord velges.
 
-Produksjonspakkeren inkluderer en egen `customer-api`-funksjon og ruter `/api/customer/*` til den. Sven-rutene beholder Preview-avgrensningen inntil den samlede produksjonspakken er klar i SVEN-L08. En separat pakking av chat-, fil- eller køarbeider må også ta med kundetjenestens `schema.sql` ved siden av den bundlete funksjonen. Det er den samme kundemigreringen som brukes i alle instansene; den serialiseres med en PostgreSQL-advisory-lås. Adminbootstrap brukes ikke av kundetjenesten.
+Produksjonspakkeren inkluderer en egen `customer-api`-funksjon og ruter `/api/customer/*` til den. Den [samlede pakken](sven-produksjonspakke.md) legger mobilklienten på `/mobil/` sammen med chat, filer, oppfølging og køarbeider. Sven-rutene kan klargjøres for production, men krever `FELLESTALL_SVEN_ENABLED=true` før de åpner der. De ordinære tilgangskontrollene gjelder også da. Alle kundebrukende funksjoner får `schema.sql` ved siden av den bundlete inngangen. Det er den samme kundemigreringen som brukes i alle instansene; den serialiseres med en PostgreSQL-advisory-lås. Adminbootstrap brukes ikke av kundetjenesten.
 
 ## Verifikasjon
 

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { packageAdmin } from '../admin/package.mjs'
 import { packageCustomer } from '../customer/package.mjs'
+import { pathToFileURL } from 'node:url'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -37,15 +38,17 @@ async function files(dir, root = dir) {
   return result.sort()
 }
 
-const [command, sourceArg, deployment] = process.argv.slice(2)
-const source = resolve(sourceArg || 'web/dist')
-const paths = await files(source)
-for (const required of ['index.html', 'data/meta.json', 'data/utgifter.json', 'data/inntekter.json', 'analyser/index.html', 'sitemap.xml']) {
-  if (!paths.includes(required)) throw new Error(`Publiseringsgrunnlaget mangler ${required}`)
+async function staticInput(sourceArg) {
+  const source=resolve(sourceArg||'web/dist'),paths=await files(source)
+  for(const required of ['index.html','data/meta.json','data/utgifter.json','data/inntekter.json','analyser/index.html','sitemap.xml']) {
+    if(!paths.includes(required))throw Error(`Publiseringsgrunnlaget mangler ${required}`)
+  }
+  return {source,paths}
 }
 
-if (command === 'pack') {
-  const output = resolve('.vercel/output')
+export async function packageStatic(sourceArg,outputArg='.vercel/output',{at}={}) {
+  const {source,paths}=await staticInput(sourceArg)
+  const output = resolve(outputArg)
   if (source === output || source.startsWith(output + '/') || output.startsWith(source + '/')) {
     throw new Error('Kilde og output må være separate kataloger')
   }
@@ -79,11 +82,14 @@ if (command === 'pack') {
       { src: '/(.*)', ...(paths.includes('404.html') ? { dest: '/404.html' } : {}), status: 404 },
     ],
   }
-  if (paths.includes('admin/index.html')) await packageAdmin(output, { dataDir: resolve(source, 'data') })
+  if (paths.includes('admin/index.html')) await packageAdmin(output, { dataDir: resolve(source, 'data'),at })
   await packageCustomer(output)
   await writeFile(resolve(output, 'config.json'), JSON.stringify(config, null, 2) + '\n')
-  console.log(`Pakket ${paths.length} filer til Build Output API v3`)
-} else if (command === 'verify') {
+  return {output,files:paths.length}
+}
+
+export async function verifyStatic(sourceArg,deployment) {
+  const {source,paths}=await staticInput(sourceArg)
   const url = new URL(deployment)
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.vercel.app') || url.pathname !== '/' || url.search || url.hash) {
     throw new Error('Forventet en HTTPS-adresse på vercel.app')
@@ -125,6 +131,10 @@ if (command === 'pack') {
     console.log(`Helsesjekk kontrollert: ${report.status}`)
   }
   console.log('Manglende JSON gir 404. Utrullingen er kontrollert; domener er ikke flyttet.')
-} else {
-  throw new Error('Bruk: node scripts/deploy/vercel-static.mjs pack|verify <kildemappe> [deployment-url]')
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+  const [command,sourceArg,deployment]=process.argv.slice(2)
+  if(command==='pack')console.log(`Pakket ${(await packageStatic(sourceArg)).files} filer til Build Output API v3`)
+  else if(command==='verify')await verifyStatic(sourceArg,deployment)
+  else throw Error('Bruk: node scripts/deploy/vercel-static.mjs pack|verify <kildemappe> [deployment-url]')
 }

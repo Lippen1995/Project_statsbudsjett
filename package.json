@@ -46,6 +46,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",
     "@types/pg": "^8.23.1",
+    "@vercel/nft": "1.11.18",
     "esbuild": "^0.28.2"
   },
   "overrides": {

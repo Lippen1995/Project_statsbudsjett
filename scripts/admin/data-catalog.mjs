@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { resolve, relative } from 'node:path'
 import { createHash } from 'node:crypto'
 
-export async function buildDataCatalog(dataDir) {
+export async function buildDataCatalog(dataDir,{at=new Date().toISOString()}={}) {
   const root = resolve(dataDir)
   const files = []
   async function walk(dir) {
@@ -283,7 +283,7 @@ export async function buildDataCatalog(dataDir) {
   })
   return {
     version: 1,
-    builtAt: new Date().toISOString(),
+    builtAt: at,
     updated: meta?.oppdatert,
     unit: meta?.enhet,
     baseYear: meta?.kpi_basisaar,

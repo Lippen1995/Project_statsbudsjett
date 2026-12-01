@@ -36,6 +36,9 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
   await cp(new URL('../../web/public/customer-auth.js',import.meta.url),resolve(output,'customer-auth.js'))
   await cp(new URL('../../web/public/customer-storage.js',import.meta.url),resolve(output,'customer-storage.js'))
   await cp(new URL('../../web/public/customer-capacity.js',import.meta.url),resolve(output,'customer-capacity.js'))
+  let data=await readFile(resolve(output,'data.js'),'utf8')
+  data=replaceOnce(data,"const BASE = 'https://fellestall.no';",'const BASE = location.origin;')
+  await writeFile(resolve(output,'data.js'),data)
   let mobile=await readFile(resolve(output,'mobile.js'),'utf8')
   mobile=replaceOnce(mobile,"const key = liveSven?'fellestall-mobil-sven-preview':'fellestall-mobil-1';","const key = window.FellestallCustomer?.storageKey || (liveSven?'fellestall-mobil-sven-preview':'fellestall-mobil-1');")
   mobile=replaceOnce(mobile,'function readSaved() {','function readSaved() {\n  if(window.FellestallCustomer) return window.FellestallCustomer.readSaved();')
@@ -59,6 +62,7 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
   mobile=replaceOnce(mobile,"  const id=event.target.id;\n  const fields=new FormData(event.target);", "  const id=event.target.id;\n  if(window.FellestallCustomer?.handlesForm(id)) { void window.FellestallCustomer.submitForm(event.target); return; }\n  const fields=new FormData(event.target);")
   mobile=replaceOnce(mobile,"    case 'logout':\n      saved.session=false;", "    case 'logout':\n      if(window.FellestallCustomer) { void window.FellestallCustomer.logout(); break; }\n      saved.session=false;")
   mobile=replaceOnce(mobile,'async function liveReply(item, history, resume) {','async function liveReply(item, history, resume) {\n  const customerTalk=saved.talks.find(talk=>talk.messages.includes(item));\n  if(!resume) await window.FellestallCustomer?.prepareTalk(customerTalk);')
+  mobile=replaceOnce(mobile,'  const previous=talk.messages.at(-1)?.subject;','  if(window.FellestallCustomer&&talk.title===\'Ny samtale\'&&!talk.messages.length) talk.title=(attachment?.title||cleaned).slice(0,90);\n  const previous=talk.messages.at(-1)?.subject;')
   mobile=replaceOnce(mobile,'    requestId:item.requestId,question:questionWithAttachment(item.question,item.attachment),history,model:item.model,effort:item.effort,','    requestId:item.requestId,question:questionWithAttachment(item.question,item.attachment),history,model:item.model,effort:item.effort,\n    ...(window.FellestallCustomer?{conversationId:customerTalk.id,...(customerTalk.projectId?{projectId:customerTalk.projectId}:{})}:{}),')
   mobile=replaceOnce(mobile,'  let body=resume?{requestId:item.requestId,resume:true}:{','  let body=item.quotaBlocked?{requestId:item.requestId,resume:true,retryQuota:true}:resume?{requestId:item.requestId,resume:true}:{')
   mobile=replaceOnce(mobile,"recoverable:data.recoverable===true,...usage};","recoverable:data.recoverable===true,quotaBlocked:data.quotaBlocked===true,...usage};")
@@ -81,10 +85,12 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
   // All extracted attachments retain their server-owned ID, including text files.
   workspace=replaceOnce(workspace,'  return meta;','  if(parsed.assetId) meta.assetId=parsed.assetId;\n  return meta;')
   await writeFile(resolve(output,'sven-workspace.js'),workspace)
-  for(const name of ['sven-files.js','sven-insights.js']) {
+  for(const name of ['sven-files.js','sven-insights.js','sven-share.js']) {
     let text=await readFile(resolve(output,name),'utf8')
     text=text.replaceAll("fetch('/api/sven/","(window.FellestallCustomer?.fetch || fetch)('/api/sven/")
     if(name==='sven-files.js')text=replaceOnce(text,'async function svenFileRequest(body) {',"async function svenFileRequest(body) {\n  if(window.FellestallCustomer&&body.action==='extract'&&!body.requestId) body.requestId=[...crypto.getRandomValues(new Uint8Array(32))].map(byte=>byte.toString(16).padStart(2,'0')).join('');")
+    if(name==='sven-files.js')text=replaceOnce(text,'async function svenReadFiles(selection) {','async function svenReadFiles(selection) {\n  if(window.FellestallCustomer&&selection.length) { try { await window.FellestallCustomer.prepareUpload(); } catch(error) { notify(error.message); return; } }')
+    if(name==='sven-share.js')text=replaceOnce(text,'Alle som har både lenken og tilgang til previewen kan lese kopien.','Alle som har lenken kan lese kopien. Den kan inneholde utdrag fra private vedlegg. Se gjennom innholdet før du deler. Sletting av originalen trekker ikke tilbake kopien.')
     await writeFile(resolve(output,name),text)
   }
   const customerRoot=fileURLToPath(new URL('../..',import.meta.url))

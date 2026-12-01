@@ -2,8 +2,10 @@ import { getCache } from '@vercel/functions'
 import { snapshotLoader } from '../../server/sven/snapshot-cache.mjs'
 import { normalizeWatchTarget, readWatchTarget } from '../../server/sven/public-watch.mjs'
 import { runtimeCustomerAccess } from '../../server/customer/runtime.mjs'
+import { svenEnabled } from '../../server/sven/deployment.mjs'
 
 export function previewWatch({ environment = process.env.VERCEL_ENV,
+  productionEnabled=process.env.FELLESTALL_SVEN_ENABLED==='true',
   access = runtimeCustomerAccess,
   cache = getCache({ namespace:'fellestall-sven-preview-v1' }),
   read = async file=>JSON.parse(await snapshotLoaderForPreview(cache)(file)), fetchCase,
@@ -11,7 +13,7 @@ export function previewWatch({ environment = process.env.VERCEL_ENV,
   return async function handler(req,res) {
     res.setHeader('Cache-Control','no-store')
     const send=(status,body)=>res.status(status).json(body)
-    if(environment!=='preview') return send(404,{error:'Sven preview er utilgjengelig.'})
+    if(!svenEnabled(environment,productionEnabled)) return send(404,{error:'Sven er utilgjengelig.'})
     if(req.method!=='POST') return send(405,{error:'Metoden støttes ikke.'})
     let customer
     try {customer=await access.authorize(req)}

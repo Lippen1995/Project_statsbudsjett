@@ -6,6 +6,7 @@
   const encode=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const prefix='fellestall-customer-v1:';
   const params=new URLSearchParams(location.search);
+  const clientURL=location.origin+location.pathname;
   const resetToken=params.get('token');
   if(resetToken) history.replaceState(null,'',location.pathname+location.hash);
   const registered=new Set();
@@ -84,16 +85,16 @@
         catch(error){api.resumeSync();throw error}
         clearLocal();history.replaceState(null,'',location.pathname+'#hjem');location.reload();
       } else if(mode==='register') {
-        await json('/api/customer/auth/sign-up/email',{name:String(fields.get('name')||'').trim(),email,password,callbackURL:location.origin+'/#konto'},{auth:true});
+        await json('/api/customer/auth/sign-up/email',{name:String(fields.get('name')||'').trim(),email,password,callbackURL:clientURL+'#konto'},{auth:true});
         api.pendingEmail=email;form.reset();location.hash='#konto/bekreft';
       } else if(mode==='login') {
         await json('/api/customer/auth/sign-in/email',{email,password},{auth:true});
         form.reset();history.replaceState(null,'',location.pathname+'#sven');location.reload();
       } else if(mode==='forgot') {
-        await json('/api/customer/auth/request-password-reset',{email,redirectTo:location.origin+'/#konto/nytt-passord'},{auth:true});
+        await json('/api/customer/auth/request-password-reset',{email,redirectTo:clientURL+'#konto/nytt-passord'},{auth:true});
         status('Hvis adressen finnes hos oss, får du en e-post med en lenke.');
       } else if(mode==='verify') {
-        await json('/api/customer/auth/send-verification-email',{email,callbackURL:location.origin+'/#konto'},{auth:true});
+        await json('/api/customer/auth/send-verification-email',{email,callbackURL:clientURL+'#konto'},{auth:true});
         status('Hvis adressen kan bekreftes, får du en e-post med en lenke.');
       } else if(mode==='reset') {
         if(!api.resetToken)throw Error('Lenken er ugyldig eller utløpt. Be om en ny lenke.');
@@ -126,6 +127,14 @@
       registered.add('conversations:'+talk.id);
     }
     api.sync(saved);await api.flush();
+  };
+  api.prepareUpload=async()=>{
+    let talk=activeTalk();
+    if(!talk) {
+      talk={id:crypto.randomUUID(),title:'Ny samtale',messages:[],...(saved.activeProject?{projectId:saved.activeProject}:{})};
+      saved.talks.unshift(talk);saved.activeTalk=talk.id;persist();
+    }
+    await api.prepareTalk(talk);
   };
   async function checkSession() {
     if(!api.user||document.hidden)return;
