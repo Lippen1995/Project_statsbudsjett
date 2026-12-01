@@ -60,6 +60,7 @@
       <div class="actions">${register||forgot||verify||reset?'<a class="textlink" href="#konto">Til innlogging</a>':'<a class="textlink" href="#konto/glemt-passord">Glemt passord?</a><a class="textlink" href="#konto/registrer">Opprett konto</a>'}</div>`;
   };
   api.settingsView=detail=>{
+    if(detail==='abonnement')return api.subscriptionView();
     if(!['data','personvern'].includes(detail)||!api.user)return null;
     if(detail==='data')queueMicrotask(()=>api.filesView());
     return `<a class="back textlink" href="#innstillinger">Innstillinger</a><h1>${detail==='data'?'Data og lagring':'Personvern'}</h1>

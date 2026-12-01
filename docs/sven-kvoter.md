@@ -67,11 +67,21 @@ Innholdsbackup fra steg 3 gjenoppretter ikke regnskap, kreditter eller betalt ti
 
 `GET /api/customer/usage` og kontoens øktsvar returnerer kundens egen periode, avregnet bruk, reservasjoner, ekstrasaldo og modelltilgang. Mobilen oppdaterer etter arbeid, ved fokus og under aktiv bruk. Måleren viser brukt og reservert kapasitet; en lokal `svenCapacity`-verdi er uten økonomisk virkning. Den gamle gratis påfyllsbekreftelsen er sperret. Kjøpsknappen forklarer at betaling ennå ikke er koblet til previewen og gir ingen kunstig kreditt.
 
-## Hva som blokkerer betalingsarbeidet
+## Abonnementsside
+
+`#innstillinger/abonnement` viser gratis og betalt tilbud, bekreftet pris på 314 NOK eks. mva. per måned og kontoens faktiske kapasitet. Gjest kan opprette konto eller logge inn. En innlogget kunde ser gjeldende plan, bruk, reservasjoner, ekstra kapasitet, tilgjengelige modeller og dato fra `GET /api/customer/usage`. Gratis viser neste kalenderperiode; betalt viser tilgangens sluttdato uten å påstå automatisk fornyelse. Siden oppdateres ved fokus, under aktiv bruk og med «Oppdater status». Ved nettverksfeil merkes opplysningene som sist bekreftet. Oppdatering beholder tastaturfokus.
+
+«Kjøp åpner snart», påfyll og abonnementsadministrasjon er deaktivert med en synlig forklaring. Ingen klikk oppretter saldo eller betalt tilgang. Endelig inkludert kapasitet, modelltilgang og påfyllsvilkår er fortsatt åpne produktvalg og vises ikke som vedtatte tilbud. Kapasitetsdialogen lenker til siden. Både skript og den nye `customer-subscription.css` følger den deterministiske mobilklargjøringen; det private klientgrunnlaget endres ikke.
+
+`scripts/customer/subscription-browser-test.mjs` kontrollerer gjesteregistrering, virkelig servermålt bruk, lokal manipulasjon uten oppgradering, faktisk servertilgang etter en intern testoperatørs endring og tilbakefall til gratis etter utløpt betalt periode. Historikken beholdes. Skriptet prøver også tom/manglende kapasitet, feil, reservasjoner og ekstrasaldo med kontrollerte lesesvar, samt tastatur og 320/390/760 piksler i lyst og mørkt tema. Disse lesesvarene oppretter ingen regnskaps- eller betalingshendelse.
+
+Kontrollert 1. desember 2026: abonnementstesten, den eksisterende kvotereisen og hele konto-/lagringsreisen består i Chromium. Alle 190 backendtester, 245 frontendtester, bygg/SEO og pakking av 1 380 statiske filer består. Fysiske telefoner, ekte modell/e-post, endelige produktverdier og betaling verifiseres i de øvrige lanseringsoppgavene.
+
+## Tilkobling når betalingsarbeidet starter
 
 Vercel-kontoen har en Stripe Marketplace-installasjon, men den er ikke koblet til Fellestall-prosjektet. CLI 67.0.0 er installert og undersøkt. Både CLI-status og Marketplace-discovery krever innlogging i dette arbeidsmiljøet. Den tilkoblede Vercel-appens tilgjengelige verktøy kan lese installasjonen, men tilbyr ikke oppretting av Stripe-ressursen. Ingen ny Stripe-ressurs, hemmelighet, produkt, pris eller webhook er opprettet her.
 
-Marketplace-veiledningen som brukes i arbeidsøkten krever «provision first, then build». Derfor bygges ikke en fiktiv checkout eller simulerte betalingshendelser som erstatning for en faktisk integrasjon. Neste handling er å koble et [Stripe-testmiljø via Vercel Marketplace](https://vercel.com/marketplace/stripe) til prosjektet `fellestall`, enten i dashbordet eller etter CLI-innlogging. Deretter følger abonnement, påfyll, signaturkontroll, idempotens og oppsigelse mot denne ressursen. Produksjonsaktivering og første ekte betaling inngår i senere lanseringskontroll.
+Betalingskoblingen tas til slutt, etter øvrig produktarbeid og pilot, etter Simens prioritering 1. desember. Når dette arbeidet starter, krever Marketplace-veiledningen «provision first, then build». Før checkout og betalingshendelser implementeres, kobles derfor et [Stripe-testmiljø via Vercel Marketplace](https://vercel.com/marketplace/stripe) til prosjektet `fellestall`, enten i dashbordet eller etter CLI-innlogging. Deretter følger abonnement, påfyll, signaturkontroll, idempotens og oppsigelse mot denne ressursen. Betaling skal testes før endelig lanseringsbeslutning; den blokkerer ikke det øvrige produktarbeidet.
 
 ## Verifikasjon
 

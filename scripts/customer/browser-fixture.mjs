@@ -46,6 +46,7 @@ const server=createServer(async(req,res)=>{
       const value=JSON.parse(Buffer.concat(chunks))
       if(value.freeMonthlyNano!==undefined)db.service.quota.config.plans.free.monthlyNano=value.freeMonthlyNano
       if(value.upgradeUserId)await db.sql.query("UPDATE ft_customer_access SET plan='paid',paid_from=$2,paid_until=$3 WHERE user_id=$1",[value.upgradeUserId,new Date(),new Date(Date.now()+31*86400000)])
+      if(value.expireUserId)await db.sql.query("UPDATE ft_customer_access SET paid_from=$2,paid_until=$3 WHERE user_id=$1",[value.expireUserId,new Date(Date.now()-32*86400000),new Date(Date.now()-86400000)])
       res.setHeader('Content-Type','application/json');res.end(JSON.stringify({modelCalls}));return
     }
     if(url.pathname.startsWith('/api/customer/'))return account(req,res)

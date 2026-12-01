@@ -123,15 +123,17 @@ Bevis og begrensninger: [forbruk, perioder, prisforslag og kontroller](sven-kvot
 
 ### SVEN-L06 Betaling og abonnement
 
-**Frist:** Etter øvrig produktarbeid og før SVEN-L12 den 9. desember. **Avhengigheter:** SVEN-L02, SVEN-L03 og SVEN-L05. **Status:** Betalingskoblingen tas til slutt etter Simens prioritering 1. desember. Abonnementssiden er ikke ferdig og kan bygges før Stripe kobles til; dagens klient har et innstillingspunkt og en kapasitetsdialog. Månedlig pris og krav om påfyll er bekreftet. Checkout, produktpris og betalingswebhook er ikke opprettet.
+**Frist:** Etter øvrig produktarbeid og før SVEN-L12 den 9. desember. **Avhengigheter:** SVEN-L02, SVEN-L03 og SVEN-L05. **Status:** Abonnementssiden er implementert og lokalt kontrollert 1. desember. Betalingskoblingen tas fortsatt til slutt etter Simens prioritering. Månedlig pris og krav om påfyll er bekreftet; inkludert kapasitet, modelltilgang og påfyllsvilkår må fastsettes før kjøp åpner. Checkout, produktpris og betalingswebhook er ikke opprettet.
 
-- [ ] Ferdigstill abonnementssiden med sammenligning av gratis og betalt versjon, 314 NOK eks. mva. per måned, serverens faktiske tilgang/forbruk/periode og tydelige vilkår for kapasitet. Gjør plass til oppgradering, påfyll og administrasjon uten å simulere betaling eller aktivering.
-
+- [x] Abonnementssiden sammenligner gratis og betalt versjon og viser 314 NOK eks. mva. per måned. Innloggede kunder ser faktisk tilgang, modeller, forbruk, reservasjoner, ekstrasaldo og periode fra serveren. Kjøp og administrasjon er tydelig utilgjengelig frem til betalingskoblingen er klar.
+- [ ] Legg inn fastsatt inkludert kapasitet, modelltilgang og påfyllsvilkår. Siden oppgir nå at disse fastsettes før kjøp åpner; forslagene er ikke produktløfter.
 - [ ] En gratiskonto kan kjøpe abonnement og få riktig tilgang etter en bekreftet hendelse fra betalingsleverandøren.
 - [ ] Signaturkontroll og idempotent behandling dekker duplikate, forsinkede og omordnede betalingshendelser.
 - [ ] Oppsigelse, fornyelse og betalingsfeil gir riktig tilgang og kapasitetsperiode.
 - [ ] Dersom påfyll tilbys, krediteres faktisk kjøpt kapasitet én gang og synkroniseres mellom enheter.
 - [ ] Testbetaling og produksjonsoppsett er kontrollert; klientretur fra betaling alene kan ikke aktivere abonnement.
+
+Bevis: [abonnementsside og nettleserkontroll](sven-kvoter.md#abonnementsside). Konto-/tilgangsendringer i testoppsettet er ikke betalingsbevis. Neste produktarbeid er SVEN-L08: samlet pakke og komplett brukerreise, med betaling til slutt.
 
 ### SVEN-L07 Kø og samtidige modellkall
 

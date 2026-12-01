@@ -31,7 +31,8 @@ window.FellestallCapacity=(api,{request})=>{
         }
       }catch {api.usageUnavailable=true}
     })();
-    try{await checking}finally{checking=null}
+    updateSubscription();
+    try{await checking}finally{checking=null;updateSubscription()}
   };
   api.monthlyQuota=()=>{
     const usage=api.usage||{};
@@ -53,6 +54,89 @@ window.FellestallCapacity=(api,{request})=>{
       ${usage.blocked?'<p role="status">Nye analyser er midlertidig stanset. Lagret arbeid er tilgjengelig.</p>':''}
       ${usage.extra?`<p>Ekstra kapasitet: ${percent.format(usage.extraPercent??0)} % igjen.</p>`:''}`;
   }
+  const dateLabel=value=>new Date(value).toLocaleDateString('nb-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'long',year:'numeric'});
+  function subscriptionStatus() {
+    const usage=api.usage;
+    if(!usage)return '<p>Kontostatus er ikke tilgjengelig. Prøv å oppdatere status.</p>';
+    const paid=usage.plan==='paid',plan=paid?'Betalt versjon':'Gratisversjon';
+    if(!usage.ready)return `<p class="subscription-plan-name">${plan}</p><p>Kapasiteten er ikke tilgjengelig ennå. Lagret arbeid kan fortsatt åpnes og eksporteres.</p>`;
+    const total=usage.included+usage.extra,used=usage.spent+usage.extraSpent,held=usage.held+usage.extraHeld;
+    const fraction=total?used/total*100:0,reserved=total?held/total*100:0;
+    const modelNames=usage.models.map(id=>(typeof models!=='undefined'?models:[]).find(model=>model.id===id)?.label||id).join(', ');
+    return `<p class="subscription-plan-name">${plan}</p>
+      <p id="subscription-progress-label">${percent.format(fraction)} % av kapasiteten er brukt.</p>
+      <progress class="subscription-progress" max="100" value="${Math.min(100,Math.max(0,fraction))}" aria-labelledby="subscription-progress-label"></progress>
+      ${held?`<p>${percent.format(reserved)} % er reservert for pågående eller uavklart arbeid.</p>`:''}
+      <dl class="subscription-facts">
+        <div><dt>${paid?'Tilgang til':'Ny gratiskapasitet'}</dt><dd>${esc(dateLabel(usage.period.resetAt))}</dd></div>
+        <div><dt>Tilgjengelige modeller</dt><dd>${esc(modelNames||'Ingen modeller tilgjengelig')}</dd></div>
+        ${usage.extra?`<div><dt>Ekstra kapasitet</dt><dd>${percent.format(usage.extraPercent??0)} % igjen</dd></div>`:''}
+      </dl>
+      ${usage.remaining===0?'<p class="subscription-message">Ingen ledig kapasitet akkurat nå. Fullført arbeid er fortsatt tilgjengelig.</p>':''}
+      ${usage.unresolved?'<p class="subscription-message">Noe forbruk avventer bekreftelse. Reservasjonen beholdes til forbruket er avklart.</p>':''}
+      ${usage.blocked?'<p class="subscription-message">Nye analyser er midlertidig stanset. Lagret arbeid er tilgjengelig.</p>':''}
+      <p class="note">Modell, svarlengde og kildearbeid påvirker hvor mye kapasitet en analyse bruker.</p>`;
+  }
+  function updateSubscription() {
+    const root=document.getElementById('customer-subscription');
+    if(!root||!api.user)return;
+    const status=root.querySelector('#customer-subscription-status'),html=subscriptionStatus();
+    if(status.innerHTML!==html)status.innerHTML=html;
+    status.setAttribute('aria-busy',String(Boolean(checking)));
+    const refresh=root.querySelector('[data-customer-usage-refresh]');
+    refresh.setAttribute('aria-disabled',String(Boolean(checking)));
+    const message=root.querySelector('#customer-subscription-feedback');
+    message.textContent=api.usageUnavailable?'Kunne ikke oppdatere kontostatus. Viser sist bekreftede opplysninger. Prøv igjen.':checking?'Henter kontostatus …':'';
+    for(const badge of root.querySelectorAll('[data-customer-plan-mark]'))badge.hidden=badge.dataset.customerPlanMark!==api.usage?.plan;
+  }
+  api.subscriptionView=()=>{
+    if(api.user)queueMicrotask(()=>api.refreshUsage({force:true}));
+    const plan=api.usage?.plan;
+    return `<div id="customer-subscription" class="subscription-page">
+      <a class="back textlink" href="#innstillinger">Innstillinger</a>
+      <h1>Abonnement</h1><p class="lede">Velg kapasitet for arbeidet ditt med Sven.</p>
+      <section class="subscription-account block" aria-labelledby="subscription-account-title">
+        <h2 id="subscription-account-title">${api.user?'Din konto':'Har du en konto?'}</h2>
+        ${api.user?`<div id="customer-subscription-status">${subscriptionStatus()}</div>
+          <button type="button" class="btn" data-customer-usage-refresh>Oppdater status</button>
+          <p id="customer-subscription-feedback" class="note" role="status"></p>`:
+          '<p>Logg inn for å se tilgangen og kapasiteten på kontoen din.</p><a class="btn" href="#konto">Logg inn</a>'}
+      </section>
+      <section class="block" aria-labelledby="subscription-options-title">
+        <h2 id="subscription-options-title">Gratis og betalt</h2>
+        <div class="subscription-plans">
+          <article class="subscription-option" aria-labelledby="subscription-free-title">
+            <div class="subscription-option-head"><h3 id="subscription-free-title">Gratis</h3><span class="subscription-current" data-customer-plan-mark="free"${plan==='free'?'':' hidden'}>Din plan</span></div>
+            <p class="subscription-price">0 kr</p><p>Kom i gang med Sven.</p>
+            <ul><li>Gratis tilgang til Sven</li><li>Begrenset kapasitet per måned</li></ul>
+            ${api.user?'<a class="btn" href="#sven">Åpne Sven</a>':'<a class="btn primary" href="#konto/registrer">Opprett gratiskonto</a>'}
+          </article>
+          <article class="subscription-option subscription-option-paid" aria-labelledby="subscription-paid-title">
+            <div class="subscription-option-head"><h3 id="subscription-paid-title">Betalt</h3><span class="subscription-current" data-customer-plan-mark="paid"${plan==='paid'?'':' hidden'}>Din plan</span></div>
+            <p class="subscription-price">314 kr <span>eks. mva. / måned</span></p><p>For deg som bruker Sven mer.</p>
+            <ul><li>Betalt tilgang til Sven</li><li>Kapasitet per abonnementsperiode</li></ul>
+            <button type="button" class="btn primary" disabled aria-describedby="subscription-sales-status">Kjøp åpner snart</button>
+          </article>
+        </div>
+        <p class="note subscription-terms">Inkludert kapasitet, modelltilgang og vilkår for ekstra kapasitet fastsettes før kjøp åpner.</p>
+      </section>
+      <section class="block" aria-labelledby="subscription-included-title">
+        <h2 id="subscription-included-title">Med Fellestall-konto</h2>
+        <ul class="subscription-included"><li>Sven-samtaler med kilder</li><li>Private samtaler og prosjekter</li><li>Lagret arbeid på tvers av enheter</li></ul>
+      </section>
+      <section class="subscription-account block" aria-labelledby="subscription-manage-title">
+        <h2 id="subscription-manage-title">Administrer abonnementet</h2>
+        <p id="subscription-sales-status">Kjøp og abonnementsadministrasjon er ikke åpnet ennå.</p>
+        <div class="actions"><button type="button" class="btn" disabled aria-describedby="subscription-sales-status">Kjøp ekstra kapasitet</button>
+          <button type="button" class="btn" disabled aria-describedby="subscription-sales-status">Administrer abonnement</button></div>
+        <p class="note">Kvitteringer, fornyelse og oppsigelse blir tilgjengelig sammen med abonnementskjøp. Gjeldende tilgang vises under Din konto.</p>
+      </section>
+    </div>`;
+  };
+  document.addEventListener('click',event=>{
+    if(event.target.closest('[data-customer-usage-refresh]'))void api.refreshUsage({force:true});
+    if(event.target.closest('[data-customer-subscription-link]'))sheet.close();
+  });
   api.capacitySheet=async()=>{
     await api.refreshUsage({force:true});const usage=api.usage||{};
     const modelOptions=(typeof models!=='undefined'?models:[]).map(option=>`<option value="${esc(option.id)}"${selectedModel().id===option.id?' selected':''}${!usage.models?.includes(option.id)?' disabled':''}>${esc(option.label)}${usage.models?.includes(option.id)?'':' · krever betalt tilgang'}</option>`).join('');
@@ -60,7 +144,8 @@ window.FellestallCapacity=(api,{request})=>{
       <div class="quota-model"><label class="field">Modell for neste melding<select id="sven-model">${modelOptions}</select></label>
       ${fieldSelect('sven-effort','Resonneringsstyrke',effortLevels.map(option=>[option.id,option.label]),selectedEffort().id)}</div>
       <div class="actions">${command('buy-capacity','Kjøp ekstra kapasitet','btn primary')}</div>
-      <p class="note">Betalt abonnement: 314 kr eks. mva. per måned. Betaling er ennå ikke koblet til denne forhåndsvisningen.</p>`);
+      <p class="note">Betalt abonnement: 314 kr eks. mva. per måned. Betaling er ennå ikke koblet til denne forhåndsvisningen.</p>
+      <a class="textlink" href="#innstillinger/abonnement" data-customer-subscription-link>Se abonnement og kapasitet</a>`);
   };
   api.billingUnavailable=()=>openSheet('Ekstra kapasitet','<p>Betalingskoblingen er ikke klar i denne forhåndsvisningen. Du kan kjøpe ekstra kapasitet når den er aktivert.</p><p>Ingen kapasitet er lagt til, og ingen betaling er startet.</p>');
   window.addEventListener('focus',()=>api.refreshUsage({force:true}));

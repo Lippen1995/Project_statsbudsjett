@@ -29,7 +29,10 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
   let html=await readFile(resolve(output,'index.html'),'utf8')
   html=replaceOnce(html,'<head>','<head>\n<meta name="sven-live" content="true">\n<meta name="fellestall-customer-auth" content="true">\n<meta name="referrer" content="no-referrer">')
   html=replaceOnce(html,'<script defer src="./mobile.js"></script>','<script defer src="./customer-storage.js"></script>\n<script defer src="./customer-capacity.js"></script>\n<script defer src="./customer-auth.js"></script>')
+  // Styles for the account's subscription page travel with the pinned client.
+  html=replaceOnce(html,'</head>','<link rel="stylesheet" href="./customer-subscription.css">\n</head>')
   await writeFile(resolve(output,'index.html'),html)
+  await cp(new URL('../../web/public/customer-subscription.css',import.meta.url),resolve(output,'customer-subscription.css'))
   await cp(new URL('../../web/public/customer-auth.js',import.meta.url),resolve(output,'customer-auth.js'))
   await cp(new URL('../../web/public/customer-storage.js',import.meta.url),resolve(output,'customer-storage.js'))
   await cp(new URL('../../web/public/customer-capacity.js',import.meta.url),resolve(output,'customer-capacity.js'))
