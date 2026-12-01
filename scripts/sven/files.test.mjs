@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import ExcelJS from 'exceljs'
 import { randomBytes } from 'node:crypto'
+import { getDocumentProxy } from 'unpdf'
 import { validateDeliverables } from '../../server/sven/deliverables.mjs'
 import { exportFile, normalizeExport } from '../../server/sven/file-export.mjs'
 import { extractUpload } from '../../server/sven/file-input.mjs'
@@ -41,6 +42,21 @@ const payload = {
   findings: [{ text: 'Prisjustert er veksten negativ.', sourceIds: ['ssb'] }], uncertainties: ['Testdata for eksport.'],
 }
 const headers = { host: 'preview.test', origin: 'https://preview.test', 'content-type': 'application/json' }
+
+test('PDF-figurens tekst holder seg innenfor sidens marger i portrettformat',async()=>{
+  const portrait={...payload,deliverables:{title:'Figur i portrett',formats:['pdf'],sections:[],table:undefined}}
+  const bytes=await exportFile('pdf',normalizeExport('pdf',portrait))
+  const pdf=await getDocumentProxy(new Uint8Array(bytes))
+  try {
+    for(let number=1;number<=pdf.numPages;number++) {
+      const page=await pdf.getPage(number),viewport=page.getViewport({scale:1})
+      for(const item of (await page.getTextContent()).items)if(item.str?.trim()) {
+        assert(item.transform[4]>=39,item.str+' starter utenfor venstre marg')
+        assert(item.transform[4]+item.width<=viewport.width-39,item.str+' slutter utenfor høyre marg')
+      }
+    }
+  }finally{await pdf.cleanup?.()}
+})
 
 test('tabellen beregner nominell og reell vekst, scenario og beløp per innbygger med null som manglende verdi', () => {
   const kit = validateDeliverables(payload.deliverables, new Set(['ssb']))

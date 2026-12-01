@@ -157,9 +157,9 @@ Grunnlag: [forespørselslageret](../server/sven/preview-requests.mjs) og [køarb
 - [ ] Alle synlige funksjoner i inventaret er koblet til reell serverfunksjonalitet; modellvalg og kontotype er konsistente.
 - [ ] Tastatur, kildeåpning, venting, nettverksbrudd, bakgrunnsmodus og avbrudd gir forståelig status uten utilsiktet ny innsending.
 - [ ] Alle synlige eksportformater og dokumentredigering er prøvd; original og endret versjon kan åpnes i relevant filprogram.
-- [ ] Deling viser en fast, valgt analyseversjon, og forhåndsvisningen viser innholdet som mottakeren faktisk får.
+- [x] Deling viser en fast, valgt analyseversjon, og forhåndsvisningen viser innholdet som mottakeren faktisk får. Lokalt prøvd med figur, gjesteøkt, nedlastet HTML og endring/sletting av originalen.
 
-Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspakke.md). Alle 194 backendtester og 245 frontendtester består. Lokal komplett brukerreise og de tre eksisterende mobilreisene består med kontrollert modell og lokal køtransport; dette erstatter ikke live modell/e-post eller faktisk Vercel-kø.
+Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspakke.md). Alle 195 backendtester og 245 frontendtester består. Lokal komplett brukerreise og de tre eksisterende mobilreisene består med kontrollert modell og lokal køtransport. Delte figurer og PDF-marger er også kontrollert visuelt; dette erstatter ikke live modell/e-post eller faktisk Vercel-kø.
 
 ### SVEN-L09 Personvern, drift og tilbakeføring
 

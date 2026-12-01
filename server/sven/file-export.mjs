@@ -273,8 +273,12 @@ async function pdfFile(document) {
     ensure(height + 60)
     heading(withCitations(document, figure.title, figure.sourceIds))
     const top = pdf.y
-    svgToPdf(pdf, figure.svg, (pdf.page.width - width) / 2, top, { width, height, assumePt: true,
+    // svg-to-pdfkit honors the SVG's intrinsic width ahead of the viewport
+    // options. Scale the graphics state so both drawing and cursor agree.
+    pdf.save().translate((pdf.page.width-width)/2,top).scale(width/640)
+    svgToPdf(pdf, figure.svg, 0, 0, { width:640, height:figure.height, assumePt: true,
       fontCallback: (_family, bold) => bold ? 'SvenBold' : 'SvenBody' })
+    pdf.restore()
     pdf.y = top + height + 8
   }
   if (document.table) {

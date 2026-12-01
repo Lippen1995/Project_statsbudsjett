@@ -28,7 +28,7 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
   }
   let html=await readFile(resolve(output,'index.html'),'utf8')
   html=replaceOnce(html,'<head>','<head>\n<meta name="sven-live" content="true">\n<meta name="fellestall-customer-auth" content="true">\n<meta name="referrer" content="no-referrer">')
-  html=replaceOnce(html,'<script defer src="./mobile.js"></script>','<script defer src="./customer-storage.js"></script>\n<script defer src="./customer-capacity.js"></script>\n<script defer src="./customer-auth.js"></script>')
+  html=replaceOnce(html,'<script defer src="./mobile.js"></script>','<script defer src="./customer-storage.js"></script>\n<script defer src="./customer-capacity.js"></script>\n<script defer src="./customer-share.js"></script>\n<script defer src="./customer-auth.js"></script>')
   // Styles for the account's subscription page travel with the pinned client.
   html=replaceOnce(html,'</head>','<link rel="stylesheet" href="./customer-subscription.css">\n</head>')
   await writeFile(resolve(output,'index.html'),html)
@@ -36,6 +36,7 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
   await cp(new URL('../../web/public/customer-auth.js',import.meta.url),resolve(output,'customer-auth.js'))
   await cp(new URL('../../web/public/customer-storage.js',import.meta.url),resolve(output,'customer-storage.js'))
   await cp(new URL('../../web/public/customer-capacity.js',import.meta.url),resolve(output,'customer-capacity.js'))
+  await cp(new URL('../../web/public/customer-share.js',import.meta.url),resolve(output,'customer-share.js'))
   let data=await readFile(resolve(output,'data.js'),'utf8')
   data=replaceOnce(data,"const BASE = 'https://fellestall.no';",'const BASE = location.origin;')
   await writeFile(resolve(output,'data.js'),data)
@@ -91,6 +92,12 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
     if(name==='sven-files.js')text=replaceOnce(text,'async function svenFileRequest(body) {',"async function svenFileRequest(body) {\n  if(window.FellestallCustomer&&body.action==='extract'&&!body.requestId) body.requestId=[...crypto.getRandomValues(new Uint8Array(32))].map(byte=>byte.toString(16).padStart(2,'0')).join('');")
     if(name==='sven-files.js')text=replaceOnce(text,'async function svenReadFiles(selection) {','async function svenReadFiles(selection) {\n  if(window.FellestallCustomer&&selection.length) { try { await window.FellestallCustomer.prepareUpload(); } catch(error) { notify(error.message); return; } }')
     if(name==='sven-share.js')text=replaceOnce(text,'Alle som har både lenken og tilgang til previewen kan lese kopien.','Alle som har lenken kan lese kopien. Den kan inneholde utdrag fra private vedlegg. Se gjennom innholdet før du deler. Sletting av originalen trekker ikke tilbake kopien.')
+    if(name==='sven-share.js') {
+      text=replaceOnce(text,"    if(svenSnapshotExcluded.has(tag)) return;","    if(tag==='svg'&&window.FellestallShare) { const safe=window.FellestallShare.cloneSvg(node); if(safe) to.append(safe); return; }\n    if(window.FellestallShare) { const swatch=window.FellestallShare.cloneSwatch(node); if(swatch) { to.append(swatch); return; } }\n    if(svenSnapshotExcluded.has(tag)) return;")
+      text=replaceOnce(text,'    const safe=document.createElement(tag);','    const safe=document.createElement(tag);\n    if(window.FellestallShare) safe.className=window.FellestallShare.safeClasses(node);')
+      text=replaceOnce(text,'.sven-table-scroll{overflow:auto}</style>','.sven-table-scroll{overflow:auto}${window.FellestallShare?.styles||\'\'}</style>')
+      text=replaceOnce(text,'<main><h1>','<main class="sven-shared-copy"><h1>')
+    }
     await writeFile(resolve(output,name),text)
   }
   const customerRoot=fileURLToPath(new URL('../..',import.meta.url))
