@@ -39,7 +39,7 @@ Arbeiderens `.vc-config.json` registrerer `experimentalTriggers` med `queue/v2be
 
 I **preview** er Sven-rutene tilgjengelige med ordinær kunde-, origin- og kvotekontroll. I **production** er de stengt inntil `FELLESTALL_SVEN_ENABLED=true` settes eksplisitt ved lansering. Kunde og lagret innhold krever ikke dette modellbrytervalget. En deaktivert arbeider svarer 503 og kvitterer ikke meldinger som ferdige. Bryteren erstatter ikke global kostnadsgrense eller leverandørens kostnadstak.
 
-Kundeoppsett, e-post, kvoter og nøkler følger [kontooppsettet](sven-kundekontoer.md) og [kvoteveiledningen](sven-kvoter.md). Ingen miljøhemmelighet bygges inn. Det ordinære publiseringsløpet kjører fortsatt den eldre statiske pakkekommandoen; dette arbeidet har ikke endret automatisk publisering. Før lansering må utrullingsløpet bruke den verifiserte samlede pakken og bevare mobil/Sven ved senere datapublisering. Faktisk plattformtrigger, runtimekonfigurasjon, migrering, kølevering og tilbakeføring verifiseres ved utrullingskontrollen før aktivering.
+Kundeoppsett, e-post, kvoter og nøkler følger [kontooppsettet](sven-kundekontoer.md) og [kvoteveiledningen](sven-kvoter.md). Ingen miljøhemmelighet bygges inn. [Publiseringsløpet](sven-publisering.md) er klargjort i PR-en med valg av samlet pakke og vern mot at senere statisk publisering fjerner en utgitt mobilklient. Privat CI-kilde, konfigurasjon og faktisk kjøring gjenstår; den eksisterende publiseringen er ikke endret i drift. Faktisk plattformtrigger, runtimekonfigurasjon, migrering, kølevering og tilbakeføring verifiseres ved utrullingskontrollen før aktivering.
 
 ## Lokal kontroll
 

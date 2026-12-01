@@ -163,6 +163,8 @@ Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspa
 
 [Preview-oppsettet](sven-preview.md) er kontrollert 1. desember: eksisterende modellnøkkel kan brukes, og separat kundehemmelighet og midlertidig testkvote er lagret bare for Preview. Egen testdatabase og Resend-oppsett mangler. Kontrollen av miljømetadata og HTTP kan kjøres før fakturerbare modellkall. Development er ikke et krav. GitHub-kontrollen for `4983f65` er grønn.
 
+[Publiseringsløpet](sven-publisering.md) er klargjort for samlet pakke, privat CI-kilde og kontroll før domener flyttes. Manuell Preview kan kontrolleres fra PR-grenen før merge, med eget beskyttet miljø og uten produksjonsdatabase eller domeneflytting. En sperre avviser statisk publisering når mobil allerede finnes i produksjon. Backendkontrollen, fem nye publiseringsprøver, actionlint og hele HTTP-verifikatoren mot lokal pakke består. Privat kilde/lesetilgang, Preview-miljøets beskyttelse og faktisk plattformkjøring gjenstår; dette lukker ikke utrullingspunktet over.
+
 ### SVEN-L09 Personvern, drift og tilbakeføring
 
 **Frist:** 3. desember. **Avhengigheter:** SVEN-L03 til SVEN-L08. **Status:** Åpen.

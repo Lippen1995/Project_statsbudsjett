@@ -3,12 +3,20 @@ name: Vercel – parallell publisering
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: Miljø (Preview brukes til kontroll før merge)
+        type: choice
+        options: [preview, production]
+        default: preview
       promote:
-        description: Aktiver utrullingen etter bestått innholdskontroll
+        description: Aktiver Production etter bestått innholdskontroll (ikke for Preview)
         type: boolean
         default: false
   workflow_call:
     inputs:
+      target:
+        type: string
+        default: production
       promote:
         type: boolean
         default: true
@@ -17,22 +25,28 @@ permissions:
   contents: read
 
 concurrency:
-  group: vercel-static-mirror
+  group: vercel-mirror-${{ inputs.target == 'preview' && 'preview' || 'production' }}
   cancel-in-progress: false
 
 jobs:
   mirror:
-    if: github.ref_name == 'main' && (github.event_name == 'workflow_dispatch' || vars.VERCEL_MIRROR_ENABLED == 'true')
+    if: (github.ref_name == 'main' && inputs.target == 'production' && (github.event_name == 'workflow_dispatch' || vars.VERCEL_MIRROR_ENABLED == 'true')) || (github.event_name == 'workflow_dispatch' && inputs.target == 'preview' && inputs.promote != true)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: vercel-migration
+    environment: ${{ inputs.target == 'preview' && 'preview-deploy' || 'vercel-migration' }}
+    defaults:
+      run:
+        working-directory: release-tools
     env:
       VERCEL_ORG_ID: team_zBf9uUPGwDQKfB9fElKD876W
       VERCEL_PROJECT_ID: prj_UCZp0PnkkoWMO6EJsLHW3y787ALp
+      FELLESTALL_DEPLOY_TARGET: ${{ inputs.target == 'preview' && 'preview' || 'production' }}
+      PUBLIC_BUILD: ${{ github.workspace }}/public-build
     steps:
       - name: Hent publiseringsverktøy fra workflowens commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          path: release-tools
           persist-credentials: false
 
       - name: Hent samme ferdigbygde nettsted som GitHub Pages
@@ -47,17 +61,46 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Velg publisering og vern eksisterende mobil
+        id: publication
+        env:
+          FELLESTALL_SVEN_RELEASE_ENABLED: ${{ vars.FELLESTALL_SVEN_RELEASE_ENABLED || 'false' }}
+        run: node scripts/deploy/publication-plan.mjs plan
+
+      - name: Kontroller privat mobilkilde før henting
+        if: steps.publication.outputs.mode == 'sven'
+        env:
+          FELLESTALL_MOBILE_REPOSITORY: ${{ vars.FELLESTALL_MOBILE_REPOSITORY }}
+          FELLESTALL_MOBILE_READ_TOKEN: ${{ secrets.FELLESTALL_MOBILE_READ_TOKEN }}
+        run: node scripts/deploy/publication-plan.mjs private-source
+
+      - name: Hent bare den registrerte private mobilversjonen
+        if: steps.publication.outputs.mode == 'sven'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ vars.FELLESTALL_MOBILE_REPOSITORY }}
+          ref: 55bfa030951d4736a0c06e50eb62e35a387f7640
+          token: ${{ secrets.FELLESTALL_MOBILE_READ_TOKEN }}
+          path: mobile-source
+          persist-credentials: false
+
+      - name: Ta ut offentlig bygg uten Git-metadata
+        run: |
+          mkdir -p "$PUBLIC_BUILD"
+          git -C "$GITHUB_WORKSPACE/published-site" archive HEAD | tar -x -C "$PUBLIC_BUILD"
+          git -C "$GITHUB_WORKSPACE/published-site" log -1 --format='%H %s'
+
       - name: Installer fast Vercel CLI-versjon
         run: |
           npm ci
           npm install --global vercel@63.1.2
 
       - name: Installer Neon-verktøy for administratorens database
-        if: hashFiles('published-site/admin/index.html') != ''
+        if: inputs.target == 'production' && hashFiles('published-site/admin/index.html') != ''
         run: npm install --global neon@8.4.5
 
       - name: Hent eksisterende Neon production-forbindelse
-        if: hashFiles('published-site/admin/index.html') != ''
+        if: inputs.target == 'production' && hashFiles('published-site/admin/index.html') != ''
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
@@ -69,7 +112,7 @@ jobs:
           chmod 600 .env.local
 
       - name: Klargjør administratorens produksjonsforbindelse i Vercel
-        if: hashFiles('published-site/admin/index.html') != ''
+        if: inputs.target == 'production' && hashFiles('published-site/admin/index.html') != ''
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: node --use-env-proxy --env-file=.env.local scripts/admin/provision.mjs
@@ -78,12 +121,20 @@ jobs:
         if: always()
         run: rm -f .env.local "$RUNNER_TEMP/admin-neon.log"
 
-      - name: Pakk statiske filer uten nytt frontendbygg
+      - name: Pakk valgt leveranse fra kontrollerte innganger
+        env:
+          PUBLICATION_MODE: ${{ steps.publication.outputs.mode }}
         run: |
-          node scripts/deploy/vercel-static.mjs pack published-site
+          case "$PUBLICATION_MODE" in
+            sven)
+              node scripts/deploy/sven-release.mjs "$GITHUB_WORKSPACE/mobile-source" "$PUBLIC_BUILD" .vercel/output
+              node scripts/deploy/sven-release.mjs verify .vercel/output
+              ;;
+            static) node scripts/deploy/vercel-static.mjs pack "$PUBLIC_BUILD" ;;
+            *) echo 'Ukjent pakkemåte; ingen utrulling.'; exit 1 ;;
+          esac
           mkdir -p .vercel
           node --input-type=module -e 'import {writeFileSync} from "node:fs"; writeFileSync(".vercel/project.json", JSON.stringify({orgId:process.env.VERCEL_ORG_ID,projectId:process.env.VERCEL_PROJECT_ID}))'
-          git -C published-site log -1 --format='%H %s'
 
       - name: Utrull uten å flytte domener
         id: deploy
@@ -91,7 +142,11 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           test -n "$VERCEL_TOKEN" || { echo 'VERCEL_TOKEN mangler i vercel-migration-miljøet'; exit 1; }
-          deployment_url="$(vercel deploy --prebuilt --prod --skip-domain --yes)"
+          if [ "$FELLESTALL_DEPLOY_TARGET" = 'preview' ]; then
+            deployment_url="$(vercel deploy --prebuilt --archive=tgz --yes)"
+          else
+            deployment_url="$(vercel deploy --prebuilt --prod --skip-domain --archive=tgz --yes)"
+          fi
           DEPLOYMENT_URL="$deployment_url" node --input-type=module -e 'const u=new URL(process.env.DEPLOYMENT_URL); if(u.protocol!=="https:" || !u.hostname.endsWith(".vercel.app") || u.origin!==process.env.DEPLOYMENT_URL) process.exit(1)'
           printf 'url=%s\n' "$deployment_url" >> "$GITHUB_OUTPUT"
 
@@ -99,22 +154,40 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
-        run: node scripts/deploy/vercel-static.mjs verify published-site "$DEPLOYMENT_URL"
+        run: |
+          if [ "$FELLESTALL_DEPLOY_TARGET" = 'preview' ]; then
+            node scripts/deploy/vercel-static.mjs verify-preview .vercel/output/static "$DEPLOYMENT_URL"
+          else
+            node scripts/deploy/vercel-static.mjs verify .vercel/output/static "$DEPLOYMENT_URL"
+          fi
+
+      - name: Kontroller mobilvernet på nytt før domener flyttes
+        if: inputs.target == 'production' && inputs.promote == true
+        env:
+          FELLESTALL_SVEN_RELEASE_ENABLED: ${{ steps.publication.outputs.mode == 'sven' && 'true' || 'false' }}
+        run: node scripts/deploy/publication-plan.mjs plan
 
       - name: Aktiver kontrollert utrulling på Vercel
-        if: inputs.promote == true
+        if: inputs.target == 'production' && inputs.promote == true
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: node scripts/deploy/promote.mjs
 
       - name: Kontroller HTTPS og domener direkte mot Vercel før DNS flyttes
-        if: inputs.promote == true
-        run: node scripts/deploy/domain-preflight.mjs published-site 216.150.1.1,216.150.16.1
+        if: inputs.target == 'production' && inputs.promote == true
+        run: node scripts/deploy/domain-preflight.mjs .vercel/output/static 216.150.1.1,216.150.16.1
 
       - name: Lagre kontrollert adresse
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: |
           printf 'Kontrollert utrulling: %s\n\nDNS er ikke endret av denne jobben.\n' "$DEPLOYMENT_URL" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f .vercel/output/release-manifest.json ]; then
+            node --input-type=module <<'JS'
+          import {readFileSync,appendFileSync} from 'node:fs'
+          const release=JSON.parse(readFileSync('.vercel/output/release-manifest.json'))
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\nSamlet Sven-pakke: ${release.customer}\n\nMobilbaseline: ${release.mobile}\n\nSHA-256: ${release.digest}\n`)
+          JS
+          fi
 

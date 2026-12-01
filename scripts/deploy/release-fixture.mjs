@@ -102,6 +102,7 @@ const server=createServer(async(req,res)=>{
       if(route.dest==='/customer-api')return account(req,res)
       if(route.status===404){res.writeHead(404);res.end();return}
       if(route.headers?.Location){res.writeHead(route.status||307,route.headers);res.end();return}
+      for(const [name,value] of Object.entries(route.headers||{}))res.setHeader(name,value)
       if(route.dest){path=route.dest;break}
     }
     if(url.pathname.startsWith('/api/')){res.writeHead(404);res.end();return}
