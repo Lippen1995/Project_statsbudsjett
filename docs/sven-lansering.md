@@ -4,6 +4,8 @@ Målet er å lansere mobilløsningen med Sven **torsdag 10. desember 2026**, med
 
 Dette er arbeidslisten for lanseringen. [Kjøringsveiledningen](sven-kjoring.md) beskriver dagens implementering. Å være med i lanseringsomfanget betyr at funksjonen skal ferdigstilles og kontrolleres; det betyr ikke at den allerede er klar.
 
+**Prioritering avklart 1. desember:** Betalingskoblingen tas til slutt. Først ferdigstilles abonnementssiden, øvrige synlige funksjoner, hele brukerreisen med ekte modellkall, drift/personvern og pilot. Deretter kobles og testes abonnementskjøp, påfyll, fornyelse og oppsigelse før endelig lanseringsbeslutning. Stripe-tilkobling blokkerer ikke dette øvrige arbeidet. Betaling inngår fortsatt i første lansering.
+
 ## Plan og milepæler
 
 | Steg | Dato i 2026 | Leveranse | Ferdigkriterium |
@@ -11,7 +13,7 @@ Dette er arbeidslisten for lanseringen. [Kjøringsveiledningen](sven-kjoring.md)
 | 1 | 26. november | Avgrensning og arbeidsliste | Synlige funksjoner er kartlagt; oppgavene har avhengigheter og kontrollerbare ferdigkriterier. |
 | 2 | 27. november | Kundekontoer og tilgangskontroll | To brukere kan arbeide samtidig uten tilgang til hverandres data, også via API. |
 | 3 | 30. november | Varig lagring | Arbeid finnes igjen på en annen enhet, etter utlogging og etter utløpt cache. |
-| 4 | 1. desember | Gratis og betalt tilgang, kvoter og betaling | Serverens avregning er riktig; kjøp og gjentatte betalingshendelser gir riktig tilgang og belastning. |
+| 4 | 1. desember | Kvoter og abonnementsside | Serverens avregning er riktig; abonnementssiden viser gratis/betalt tilbud, pris, tilgang og kapasitet. Betalingskoblingen ferdigstilles til slutt. |
 | 5 | 2. desember | Samtidighetsvern og repeterbar utrulling | Samme jobb starter ikke doble samtidige modellkall; klient, API og køarbeider kan bygges fra kjente versjoner. |
 | 6 | 3. desember | Komplett brukerflyt og drift | Registrering, chat, lagring, eksport og begge kontotypene fungerer med ekte modellkall; overvåking og tilbakeføring er prøvd. |
 | 7 | 4. desember | Første lanseringskandidat | Mobilflyter og faktiske Sven-svar er kontrollert; feil, kvalitet, svartid og kostnad er dokumentert. |
@@ -60,7 +62,7 @@ Demoens 100 000 tokens og påfyll på 25 % er ikke vedtatte lanseringskvoter. Pr
 
 ## Arbeidsliste
 
-Status 26. november: SVEN-L01, SVEN-L03 og SVEN-L04 er kartlagt/implementert og lokalt kontrollert. Forbruksregnskapet og den konfigurerbare kvotemotoren i SVEN-L05 er koblet til mobil, chat og visuell fillesing. SVEN-L07 har også måling av avbrudd, varige reservasjoner og vern mot automatisk gjentakelse av uavklarte kundekall. Alle 190 backendtester, 245 frontendtester, bygg/pakking og begge mobilreisene består lokalt med kontrollerte modell- og e-postresponser. Produksjonsaktivering, faktisk driftsbackup og leverandørens harde kostnadsgrense inngår i SVEN-L08/SVEN-L09. Neste nødvendige handling for SVEN-L06 er å koble et Stripe-testmiljø til Vercel-prosjektet `fellestall`, i dashbordet eller etter CLI-innlogging. 314 NOK eks. mva. per måned og kjøp av ekstra kapasitet er bekreftet; [konkret forslag til inkludert kapasitet og påfyll](sven-kvoter.md) er lagret for avklaring. Ingen reell betalingsflyt er implementert eller utgitt ennå.
+Status 26. november: SVEN-L01, SVEN-L03 og SVEN-L04 er kartlagt/implementert og lokalt kontrollert. Forbruksregnskapet og den konfigurerbare kvotemotoren i SVEN-L05 er koblet til mobil, chat og visuell fillesing. SVEN-L07 har også måling av avbrudd, varige reservasjoner og vern mot automatisk gjentakelse av uavklarte kundekall. Alle 190 backendtester, 245 frontendtester, bygg/pakking og begge mobilreisene består lokalt med kontrollerte modell- og e-postresponser. Produksjonsaktivering, faktisk driftsbackup og leverandørens harde kostnadsgrense inngår i SVEN-L08/SVEN-L09. Prioriteringen er endret 1. desember: abonnementsside og øvrig produktarbeid ferdigstilles først, og betalingskoblingen i SVEN-L06 tas til slutt. Da må et faktisk Stripe-testmiljø kobles til Vercel-prosjektet `fellestall`. 314 NOK eks. mva. per måned og kjøp av ekstra kapasitet er bekreftet; [konkret forslag til inkludert kapasitet og påfyll](sven-kvoter.md) er lagret for avklaring. Ingen reell betalingsflyt er implementert eller utgitt ennå.
 
 Codex utfører implementering og automatiserte kontroller i aktive arbeidsøkter. Simen avklarer kommersielle vilkår og organiserer faglig vurdering og pilotbruk. Hver ferdig oppgave skal ha dato, kodeversjon og kontrollbevis; en avkryssing alene erstatter ikke beviset. Kundeopplysninger og private testdialoger lagres utenfor det offentlige repoet.
 
@@ -121,7 +123,9 @@ Bevis og begrensninger: [forbruk, perioder, prisforslag og kontroller](sven-kvot
 
 ### SVEN-L06 Betaling og abonnement
 
-**Frist:** 1. desember. **Avhengigheter:** SVEN-L02, SVEN-L03 og SVEN-L05. **Status:** Venter på Vercel-innlogging for å koble et faktisk Stripe-testmiljø til prosjektet. Månedlig pris og krav om påfyll er bekreftet. Ingen checkout, produktpris eller betalingswebhook er opprettet som erstatning for integrasjonen.
+**Frist:** Etter øvrig produktarbeid og før SVEN-L12 den 9. desember. **Avhengigheter:** SVEN-L02, SVEN-L03 og SVEN-L05. **Status:** Betalingskoblingen tas til slutt etter Simens prioritering 1. desember. Abonnementssiden er ikke ferdig og kan bygges før Stripe kobles til; dagens klient har et innstillingspunkt og en kapasitetsdialog. Månedlig pris og krav om påfyll er bekreftet. Checkout, produktpris og betalingswebhook er ikke opprettet.
+
+- [ ] Ferdigstill abonnementssiden med sammenligning av gratis og betalt versjon, 314 NOK eks. mva. per måned, serverens faktiske tilgang/forbruk/periode og tydelige vilkår for kapasitet. Gjør plass til oppgradering, påfyll og administrasjon uten å simulere betaling eller aktivering.
 
 - [ ] En gratiskonto kan kjøpe abonnement og få riktig tilgang etter en bekreftet hendelse fra betalingsleverandøren.
 - [ ] Signaturkontroll og idempotent behandling dekker duplikate, forsinkede og omordnede betalingshendelser.
@@ -142,7 +146,7 @@ Grunnlag: [forespørselslageret](../server/sven/preview-requests.mjs) og [køarb
 
 ### SVEN-L08 Komplett mobilflyt og produksjonspakke
 
-**Frist:** 3. desember. **Avhengigheter:** SVEN-L01, SVEN-L03 til SVEN-L07. **Status:** Åpen.
+**Frist:** 3. desember. **Avhengigheter:** SVEN-L01, SVEN-L03 til SVEN-L05 og SVEN-L07. Øvrig produktarbeid kan ferdigstilles før betalingskoblingen i SVEN-L06. **Status:** Åpen.
 
 - [ ] Klient, chat-, fil-, følge- og arbeidsruter inngår i en repeterbar utrulling og kan konfigureres for produksjon med kundetilgangskontroll.
 - [ ] Hele reisen registrering → spørsmål → kilder → oppfølging → prosjekt → eksport → gjenåpning fungerer med ekte modellkall.
