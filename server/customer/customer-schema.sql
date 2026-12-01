@@ -92,3 +92,16 @@ CREATE TABLE IF NOT EXISTS ft_customer_meter (
 );
 CREATE INDEX IF NOT EXISTS ft_customer_meter_owner ON ft_customer_meter(owner_id,period,created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS ft_customer_meter_provider ON ft_customer_meter(provider_request_id) WHERE provider_request_id IS NOT NULL;
+ALTER TABLE ft_customer_job ADD COLUMN IF NOT EXISTS job_status text NOT NULL DEFAULT 'unclassified';
+ALTER TABLE ft_customer_job ADD COLUMN IF NOT EXISTS job_phase text;
+ALTER TABLE ft_customer_job ADD COLUMN IF NOT EXISTS result_status integer;
+CREATE INDEX IF NOT EXISTS ft_customer_job_operations ON ft_customer_job(job_status,updated_at);
+CREATE TABLE IF NOT EXISTS ft_customer_operations (
+  id integer PRIMARY KEY CHECK(id=1), paused boolean NOT NULL DEFAULT false,
+  pause_reason text, changed_at timestamptz NOT NULL DEFAULT now(),
+  ping_id text, ping_sent_at timestamptz, ping_received_at timestamptz,
+  maintenance_at timestamptz, backup_at timestamptz, backup_verified_at timestamptz,
+  backup_error boolean NOT NULL DEFAULT false, backup_manifest jsonb,
+  backup_lease_owner text, backup_lease_until timestamptz
+);
+INSERT INTO ft_customer_operations(id) VALUES(1) ON CONFLICT DO NOTHING;

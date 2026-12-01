@@ -9,6 +9,7 @@ export async function packageAdmin(output, { dataDir, at } = {}) {
   const directory = resolve(output, 'functions/admin-api.func')
   await mkdir(directory, { recursive: true })
   await copyFile(new URL('../../server/admin/schema.sql', import.meta.url), resolve(directory, 'schema.sql'))
+  await copyFile(new URL('../../server/customer/customer-schema.sql', import.meta.url), resolve(directory, 'customer-schema.sql'))
   await writeFile(resolve(directory, 'topic-catalog.json'), JSON.stringify(buildTopicCatalog({ dataDir,at })) + '\n')
   await writeFile(resolve(directory, 'data-catalog.json'), JSON.stringify(await buildDataCatalog(dataDir || fileURLToPath(new URL('../../web/public/data',import.meta.url)),{at})) + '\n')
   await build({

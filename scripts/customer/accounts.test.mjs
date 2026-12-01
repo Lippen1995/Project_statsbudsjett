@@ -93,11 +93,13 @@ test('gjenoppretting bruker engangstoken, avviser feil/utløpt token og tilbakek
 })
 
 test('origin, gjenopprettingsretur og e-postberedskap kontrolleres uten utsending til en leverandør',async t=>{
+  const logged=[];t.mock.method(console,'error',(...args)=>logged.push(args));t.mock.method(console,'warn',(...args)=>logged.push(args))
   const db=await customerDatabase()
   t.after(()=>db.engine.close())
   const attack=new Request('http://localhost:5173/api/customer/auth/sign-up/email',{method:'POST',headers:{origin:'https://annet.test','content-type':'application/json'},body:JSON.stringify({email:'angrep@example.test',name:'Test',password:'Et langt passord 123'})})
   assert.equal((await db.service.handle(attack)).status,403)
   assert.equal((await db.call('/api/customer/auth/request-password-reset',{email:'ingen@example.test',redirectTo:'https://annet.test/'})).status,403)
+  assert(!JSON.stringify(logged).includes('https://annet.test/'),'Auth-bibliotekets rå returadresse skal ikke logges')
   db.mail.ready=false
   assert.equal((await db.call('/api/customer/auth/request-password-reset',{email:'ingen@example.test'})).status,503)
   assert.equal((await db.call('/api/customer/auth/sign-up/email',{email:'ingen@example.test',name:'Test',password:'Et langt passord 123'})).status,503)

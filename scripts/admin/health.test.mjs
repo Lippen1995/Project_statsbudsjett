@@ -6,9 +6,9 @@ import { testDatabase } from './test-support.mjs'
 
 test('status bygger på faktiske kontroller, mellomlagres og logger bare endringer og gjenoppretting', async t => {
   const db = await testDatabase(); t.after(() => db.engine.close())
-  let website = true, githubUp = true, requests = 0
-  const github = { async checkHealth() { if (!githubUp) throw Error('isolated outage'); return { writable: true } } }
-  const health = createHealthMonitor({ sql: db.sql, github, origin: 'https://example.invalid', alertsEnabled: false, fetcher: async () => { requests++; return new Response(website ? 'Fellestall' : 'unavailable', { status: website ? 200 : 503 }) } })
+  let website = true, chatUp = true, requests = 0
+  const customerHealth=async()=>({status:chatUp?'operational':'outage'})
+  const health = createHealthMonitor({ sql: db.sql, customerHealth, origin: 'https://example.invalid', alertsEnabled: false, fetcher: async () => { requests++; return new Response(website ? 'Fellestall' : 'unavailable', { status: website ? 200 : 503 }) } })
   const expire = () => db.sql.query("UPDATE ft_admin_health_state SET checked_at = now() - interval '1 minute'")
   const first = await health.dashboard()
   assert.equal(first.status, 'operational')
@@ -28,9 +28,9 @@ test('status bygger på faktiske kontroller, mellomlagres og logger bare endring
   assert.equal(broken.history[0].operational, 5)
   await expire(); await health.dashboard()
   assert.equal((await db.sql.query('SELECT count(*)::int AS n FROM ft_admin_health_events'))[0].n, 1)
-  githubUp = false; await expire()
+  chatUp = false; await expire()
   assert.equal((await health.dashboard()).incidents[0].status, 'updated')
-  website = true; githubUp = true; await expire()
+  website = true; chatUp = true; await expire()
   const recovered = await health.dashboard()
   assert.equal(recovered.status, 'operational')
   assert.equal(recovered.incidents[0].status, 'resolved')
@@ -41,7 +41,7 @@ test('status bygger på faktiske kontroller, mellomlagres og logger bare endring
 test('parallelle serverinstanser deler en databaselease og utfører én statuskontroll', async t => {
   const db = await testDatabase(); t.after(() => db.engine.close())
   let probes = 0
-  const options = { sql: db.sql, github: { checkHealth: async () => ({ writable: true }) }, origin: 'https://example.invalid', fetcher: async () => { probes++; await new Promise(resolve => setTimeout(resolve, 50)); return new Response('Fellestall') } }
+  const options = { sql: db.sql, customerHealth:async()=>({status:'operational'}), origin: 'https://example.invalid', fetcher: async () => { probes++; await new Promise(resolve => setTimeout(resolve, 50)); return new Response('Fellestall') } }
   const a = createHealthMonitor(options), b = createHealthMonitor(options)
   const reports = await Promise.all([a.check(), b.check()])
   assert.equal(probes, 1)
@@ -52,7 +52,7 @@ test('parallelle serverinstanser deler en databaselease og utfører én statusko
 test('offentlig helsesjekk lekker ingen administrasjonsdata; historikk og varsler krever innlogging', async t => {
   const db = await testDatabase(); t.after(() => db.engine.close())
   const github = { checkHealth: async () => ({ writable: true }) }
-  const health = createHealthMonitor({ sql: db.sql, github, origin: 'http://localhost:5173', fetcher: async () => new Response('Fellestall') })
+  const health = createHealthMonitor({ sql: db.sql, customerHealth:async()=>({status:'operational'}), origin: 'http://localhost:5173', fetcher: async () => new Response('Fellestall') })
   const handle = createHandler({ ...db, github, health, origin: 'http://localhost:5173' })
   const request = path => handle(new Request('http://localhost:5173' + path))
   const publicResponse = await request('/api/health')

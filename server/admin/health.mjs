@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { adminEmail } from './auth.mjs'
 
-const labels = { website: 'Fellestall.no', database: 'Database og innlogging', sven: 'Svens arbeidsgrunnlag' }
+const labels = { website: 'Fellestall.no', database: 'Database og innlogging', sven: 'Sven – kundechat og kø' }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-export function createHealthMonitor({ sql, github, origin, fetcher = fetch, alertsEnabled = process.env.FELLESTALL_STATUS_ALERTS_ENABLED === 'true' }) {
+export function createHealthMonitor({ sql, customerHealth, origin, fetcher = fetch, alertsEnabled = process.env.FELLESTALL_STATUS_ALERTS_ENABLED === 'true' }) {
   let running
   async function probe(id, callback) {
     const start = performance.now()
@@ -41,8 +41,10 @@ export function createHealthMonitor({ sql, github, origin, fetcher = fetch, aler
       }),
       probe('database', () => sql.query('SELECT 1')),
       probe('sven', async () => {
-        const result = await github.checkHealth()
-        if (!result.writable) return { degraded: true, message: 'Arbeidsfilene kan leses, men lagring er ikke tilgjengelig.' }
+        if(!customerHealth)throw Error('Kundechat er ikke kontrollert.')
+        const result=await customerHealth()
+        if(result.status==='outage')throw Error('Kundechat har et avvik.')
+        return {degraded:result.status!=='operational',message:result.status==='operational'?'Kundetjenesten og siste driftskontroller er uten registrerte avvik.':'Sven har en driftsbegrensning. Se kundedriften i administrasjonen.'}
       }),
     ])
     const status = components.some(c => c.status === 'outage') ? 'outage' : components.some(c => c.status === 'degraded') ? 'degraded' : 'operational'

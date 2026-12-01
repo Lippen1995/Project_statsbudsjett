@@ -19,6 +19,7 @@ import { monitoringService } from './monitoring.mjs'
 import { jobService } from './jobs.mjs'
 import { insightReport } from './insights.mjs'
 import { infrastructureService, checkLinks } from './infrastructure.mjs'
+import { getSvenOperations,svenMaintenance } from '../sven/operations-runtime.mjs'
 
 const privateCollections = new Set([
   'recipients',
@@ -33,6 +34,9 @@ const sensitive = new Set([
   'editorial/withdraw',
   'accounts/update',
   'learning/restore',
+  'sven-operations/control',
+  'sven-operations/backup',
+  'sven-operations/maintain',
 ])
 const reply = (data) => ({ data })
 export function createPlatform({
@@ -330,6 +334,22 @@ export function createPlatform({
         delete input.password
       }
       const param = (key) => url.searchParams.get(key)
+      if(path==='sven-operations'||path.startsWith('sven-operations/')) {
+        requireRole(user)
+        const ops=await (providers.svenOperations?providers.svenOperations():getSvenOperations())
+        if(path==='sven-operations'&&method==='GET')return reply(await ops.snapshot())
+        if(path==='sven-operations/job'&&method==='GET')return reply(await ops.inspectJob(param('id')))
+        if(path==='sven-operations/control'&&method==='POST') {
+          const value=await body(),result=await ops.setPaused(value.paused,value.reason)
+          await audit(sql,user,result.paused?'sven-pause':'sven-resume','sven-operations',null,{reason:result.reason})
+          return reply(result)
+        }
+        if(['sven-operations/backup','sven-operations/maintain'].includes(path)&&method==='POST') {
+          const result=await (providers.svenMaintenance||svenMaintenance)({forceBackup:path==='sven-operations/backup'})
+          await audit(sql,user,'sven-maintenance','sven-operations',null,{backupVerified:result.backup?.verified===true})
+          return reply(result)
+        }
+      }
       if (path === 'overview' && method === 'GET') {
         const parts = await Promise.allSettled([
           health.dashboard(),

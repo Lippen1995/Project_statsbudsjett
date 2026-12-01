@@ -33,7 +33,10 @@ export function previewRequests(cache, { now = Date.now, leaseMs = 175_000, ttl 
   function write(id, state, lease) {
     const value = seal(id, state)
     if (value.length > 1_900_000) throw new Error('Undersøkelsen er for stor til å lagre i previewen')
-    return lease ? lease.set(value) : cache.set(cacheKey(id), value, { ttl, name: 'Sven preview request' })
+    const jobStatus={status:state.result?(state.result.status===200?'complete':'failed'):state.paused?'paused':state.phase==='queued'?'queued':'running',
+      phase:typeof state.phase==='string'&&/^[a-z][a-z0-9-]{0,60}$/.test(state.phase)?state.phase:null,
+      resultStatus:Number.isInteger(state.result?.status)?state.result.status:null}
+    return lease ? lease.set(value,jobStatus) : cache.set(cacheKey(id), value, { ttl, name: 'Sven preview request',jobStatus })
   }
   async function read(id) {
     const encrypted = await cache.get(cacheKey(id))

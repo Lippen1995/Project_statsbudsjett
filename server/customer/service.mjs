@@ -3,6 +3,8 @@ import { customerResources, customerError } from './resources.mjs'
 import { customerStorage } from './storage.mjs'
 import { verifyPassword } from 'better-auth/crypto'
 import { customerQuota } from './quota.mjs'
+import { customerOperations } from './operations.mjs'
+import { customerPolicyVersion } from './policy.mjs'
 
 const responseHeaders = { 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'X-Robots-Tag':'noindex, nofollow', 'Referrer-Policy':'no-referrer' }
 const json = (value,status=200) => Response.json(value,{status,headers:responseHeaders})
@@ -15,6 +17,7 @@ export function createCustomerService({ pool, secret, origin, mail, quotaConfig 
   const resources = customerResources(sql)
   const storage = customerStorage({pool,secret})
   const quota = customerQuota({pool,secret,...(quotaConfig?{config:quotaConfig}:{})})
+  const operations = customerOperations({pool,quota,secret})
   async function session(headers) {
     const state = await auth.api.getSession({headers:new Headers(headers)})
     if (!state?.user?.emailVerified) throw customerError('Du må logge inn.',401)
@@ -31,6 +34,7 @@ export function createCustomerService({ pool, secret, origin, mail, quotaConfig 
     jobCache:storage.jobCache,
     saveFile:storage.saveFile,
     quota,
+    operations,
     createFile:(user,title)=>resources.create(user,'files',{title}),
   }
   async function handle(request) {
@@ -70,7 +74,7 @@ export function createCustomerService({ pool, secret, origin, mail, quotaConfig 
       }
       if (url.pathname === '/api/customer/session' && request.method === 'GET') {
         const usage=await quota.summary(user)
-        return json({user:{id:user.id,name:user.name,email:user.email,emailVerified:user.emailVerified},account:{plan:usage.plan},usage,recoveryEmailReady:mail.ready})
+        return json({user:{id:user.id,name:user.name,email:user.email,emailVerified:user.emailVerified},account:{plan:usage.plan},usage,recoveryEmailReady:mail.ready,policyVersion:customerPolicyVersion})
       }
       if(url.pathname==='/api/customer/usage'&&request.method==='GET')return json(await quota.summary(user))
       const match = url.pathname.match(/^\/api\/customer\/resources\/(projects|conversations|files|jobs)(?:\/([^/]+))?$/)
@@ -91,7 +95,7 @@ export function createCustomerService({ pool, secret, origin, mail, quotaConfig 
       return json({error:error.status?error.message:'Kundetjenesten kunne ikke fullføre forespørselen.'},error.status??503)
     }
   }
-  return {auth,resources,storage,quota,access,handle,session,origin}
+  return {auth,resources,storage,quota,operations,access,handle,session,origin,mailReady:Boolean(mail.ready)}
 }
 
 async function readJSON(request,limit) {

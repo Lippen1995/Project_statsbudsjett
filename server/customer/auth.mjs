@@ -20,6 +20,9 @@ export function customerOrigin(environment = process.env) {
 export function createCustomerAuth(database, { secret = customerSecret(), origin = customerOrigin(), mail } = {}) {
   return betterAuth({
     database, secret, baseURL: origin, basePath: '/api/customer/auth', trustedOrigins: [origin],
+    // Library messages can include redirect URLs and verification/reset tokens.
+    // Keep only severity; request details belong in the private account flow.
+    logger:{level:'warn',log:level=>{if(level==='error')console.error('[Customer auth] Request failed');else if(level==='warn')console.warn('[Customer auth] Security or configuration warning')}},
     emailAndPassword: {
       enabled: true, minPasswordLength: 12, maxPasswordLength: 128,
       requireEmailVerification: true, autoSignIn: false, revokeSessionsOnPasswordReset: true,

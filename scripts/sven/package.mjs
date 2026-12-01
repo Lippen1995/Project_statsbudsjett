@@ -10,6 +10,7 @@ export const svenFunctions=[
   {name:'customer-sven',entry:'server/sven/vercel.mjs',region:'fra1'},
   {name:'customer-sven-worker',entry:'server/sven/worker.mjs',region:svenQueueRegion,worker:true},
   {name:'mobile-entry',entry:'server/sven/mobile-entry.mjs',region:'fra1',redirect:true},
+  {name:'customer-sven-operations',entry:'server/sven/operations-handler.mjs',region:'fra1'},
 ]
 export async function packageSven(output) {
   const report=[]
@@ -27,7 +28,7 @@ export async function packageSven(output) {
       await copyFile(source,destination)
     }
     if(!fn.redirect) {
-      await copyFile(resolve(root,'server/customer/schema.sql'),resolve(directory,'schema.sql'))
+      await copyFile(resolve(root,'server/customer/customer-schema.sql'),resolve(directory,'customer-schema.sql'))
       await cp(resolve(root,'server/sven/assets'),resolve(directory,'assets'),{recursive:true})
     }
     const config={runtime:'nodejs24.x',handler:'index.mjs',launcherType:'Nodejs',shouldAddHelpers:false,

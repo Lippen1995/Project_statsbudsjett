@@ -3,6 +3,10 @@ import { customerError } from './resources.mjs'
 import { modelPrices, normalizeUsage, operationKey, priceVersion, quotaConfig, quotaPeriod, requestDigest, reservationQuote, safeAmount, usageCost } from './quota-config.mjs'
 
 const amount=row=>safeAmount(row??0)
+export async function assertModelWorkAllowed(db) {
+  const [control]=await db('SELECT paused FROM ft_customer_operations WHERE id=1 FOR SHARE')
+  if(!control||control.paused)throw Object.assign(customerError('Sven har midlertidig stanset nye analyser. Lagret arbeid er tilgjengelig.',503),{workPaused:true})
+}
 export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date()}) {
   const sql=async(text,values)=>(await pool.query(text,values)).rows
   const ownerHash=id=>createHmac('sha256',secret).update('sven-meter-owner:'+id).digest('hex')
@@ -20,6 +24,7 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
     const [row]=await sql('SELECT * FROM ft_customer_quota_period WHERE owner_id=$1 AND period=$2',[user.id,period.key])
     const credits=await sql('SELECT * FROM ft_customer_quota_credit WHERE owner_id=$1 AND valid_from<=$2 AND (expires_at IS NULL OR expires_at>$2) ORDER BY created_at,id',[user.id,now()])
     const [global]=await sql('SELECT * FROM ft_customer_quota_global WHERE period=$1',[globalPeriod.key])
+    const [control]=await sql('SELECT paused FROM ft_customer_operations WHERE id=1')
     const [unknown]=await sql("SELECT count(*)::int AS count FROM ft_customer_meter WHERE owner_id=$1 AND state IN ('reserved','running','unknown')",[user.id])
     const included=config.plans[currentPlan].monthlyNano,spent=amount(row?.spent),held=amount(row?.held)
     const extra=credits.reduce((sum,row)=>sum+amount(row.amount),0),extraSpent=credits.reduce((sum,row)=>sum+amount(row.spent),0),extraHeld=credits.reduce((sum,row)=>sum+amount(row.held),0)
@@ -28,7 +33,7 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
     return {ready:true,plan:currentPlan,period,included,spent,held,extra,extraSpent,extraHeld,extraRemaining,remaining,
       usedPercent:included?spent/included*100:0,totalUsedPercent:included+extra?(spent+extraSpent)/(included+extra)*100:0,
       extraPercent:extra?extraRemaining/extra*100:null,unresolved:unknown?.count??0,
-      blocked:Boolean(global?.blocked)||amount(global?.spent)+amount(global?.held)>=config.globalMonthlyNano,
+      blocked:!control||control.paused||Boolean(global?.blocked)||amount(global?.spent)+amount(global?.held)>=config.globalMonthlyNano,
       models:config.plans[currentPlan].models,priceVersion}
   }
   async function transaction(period,userId,work,{requireUser=true}={}) {
@@ -49,6 +54,7 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
   }
   async function allowed(user,model) {
     if(!config.ready)throw customerError('Sven-kapasiteten er ikke konfigurert ennå.',503)
+    await assertModelWorkAllowed(sql)
     const {plan:currentPlan}=await entitlement(sql,user.id)
     if(!config.plans[currentPlan].models.includes(model))throw customerError('Denne modellen er ikke inkludert i abonnementet ditt.',403)
   }
@@ -68,6 +74,7 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
     const id=operationKey(userId,requestId,phase),digest=createHmac('sha256',secret).update(requestDigest(model,params)).digest('hex'),period=quotaPeriod(now())
     await maintain(period.key)
     return transaction(period.key,userId,async(db,global)=>{
+      await assertModelWorkAllowed(db)
       const [previous]=await db('SELECT * FROM ft_customer_meter WHERE id=$1',[id])
       if(previous) {
         if(previous.digest!==digest)throw customerError('Innsendingen er endret. Opprett en ny analyse.',409)
@@ -148,8 +155,20 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
     },{requireUser:false})
   }
   async function execute(ticket,params,work) {
-    const started=await sql("UPDATE ft_customer_meter SET state='running',lease_until=$2,updated_at=now() WHERE id=$1 AND state='reserved' AND owner_id IS NOT NULL RETURNING id",[ticket.id,new Date(now().getTime()+330000)])
-    if(!started.length)throw customerError('Modellkallet er allerede startet eller kontoen er slettet. Hent status for samme innsending.',409)
+    try {
+      const client=await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await assertModelWorkAllowed(async(...args)=>(await client.query(...args)).rows)
+        const {rows:started}=await client.query("UPDATE ft_customer_meter SET state='running',lease_until=$2,updated_at=now() WHERE id=$1 AND state='reserved' AND owner_id IS NOT NULL RETURNING id",[ticket.id,new Date(now().getTime()+330000)])
+        if(!started.length)throw customerError('Modellkallet er allerede startet eller kontoen er slettet. Hent status for samme innsending.',409)
+        await client.query('COMMIT')
+      }catch(error){await client.query('ROLLBACK');throw error}
+      finally{client.release()}
+    }catch(error){
+      if(error.workPaused){await record(ticket,null,{rejected:true});error.notBilled=true;error.meterFinalized=true}
+      throw error
+    }
     let recorded=false,finalized=false
     const measured=async usage=>{const result=await record(ticket,usage,{complete:usage.complete!==false});recorded=true;finalized=['settled','rejected'].includes(result.state)}
     try {

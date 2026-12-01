@@ -1,15 +1,21 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
 import { customerError, customerResources, resourceId } from './resources.mjs'
+import { customerPolicyVersion } from './policy.mjs'
 
 export const customerRequestKey = (owner,id) => createHash('sha256').update(`customer-request-v1:${owner}:${id}`).digest('hex')
 export const jobStorageKey = (owner,id) => 'request-v2:'+createHash('sha256').update(customerRequestKey(owner,id)).digest('hex')
 const kinds = new Set(['projects','conversations','analyses','watches','watchEvents','preferences'])
-export const preferenceKeys = new Set(['name','email','municipality','followMunicipality','useFollowAsDefault','phone','job','organization','offices','affiliation','research','interestTopics','theme','units','bookmarks','shortcuts','svenModel','svenEffort'])
+export const preferenceKeys = new Set(['name','email','municipality','followMunicipality','useFollowAsDefault','phone','job','organization','offices','affiliation','politicalConsent','research','interestTopics','theme','units','bookmarks','shortcuts','svenModel','svenEffort'])
 const isObject = value => value && typeof value==='object' && !Array.isArray(value)
 const cleanJSON = value => {
   if (Array.isArray(value)) return value.every(cleanJSON)
   return !isObject(value) || Object.entries(value).every(([key,item])=>!['__proto__','constructor','prototype'].includes(key)&&cleanJSON(item))
+}
+function jobMetadata(value) {
+  return {status:['queued','running','paused','complete','failed'].includes(value?.status)?value.status:'unclassified',
+    phase:typeof value?.phase==='string'&&/^[a-z][a-z0-9-]{0,60}$/.test(value.phase)?value.phase:null,
+    resultStatus:Number.isInteger(value?.resultStatus)&&value.resultStatus>=100&&value.resultStatus<=599?value.resultStatus:null}
 }
 
 export function removeFileReferences(value,id) {
@@ -65,7 +71,7 @@ export function customerStorage({pool,secret}) {
     if(change.kind!=='preferences'&&change.value!==null&&(!isObject(change.value)||change.value.id!==change.id)) throw customerError('Innholdets ID stemmer ikke.')
     if(change.kind==='preferences'&&change.value!==null) {
       const {id,value}=change
-      const valid=id==='useFollowAsDefault'?typeof value==='boolean':['interestTopics','bookmarks'].includes(id)?Array.isArray(value)&&value.every(item=>typeof item==='string'):id==='shortcuts'?isObject(value):typeof value==='string'&&value.length<=1000
+      const valid=['politicalConsent','useFollowAsDefault'].includes(id)?typeof value==='boolean':['interestTopics','bookmarks'].includes(id)?Array.isArray(value)&&value.every(item=>typeof item==='string'):id==='shortcuts'?isObject(value):typeof value==='string'&&value.length<=1000
       if(!valid)throw customerError('Ugyldig profilvalg.')
     }
     if(change.value!==null&&change.kind==='conversations'&&(!Array.isArray(change.value.messages)||typeof change.value.title!=='string'||
@@ -94,6 +100,19 @@ export function customerStorage({pool,secret}) {
     if(new Set(changes.map(item=>item.kind+':'+item.id)).size!==changes.length) throw customerError('Samme innhold forekommer flere ganger.')
     return transaction(user,async(db,resources)=>{
       const rows=await db.query('SELECT * FROM ft_customer_document WHERE owner_id=$1',[user.id])
+      const consentChange=changes.find(item=>item.kind==='preferences'&&item.id==='politicalConsent')
+      const previousConsent=rows.find(item=>item.kind==='preferences'&&item.id==='politicalConsent'&&item.data)
+      const accepted=consentChange?consentChange.value===true:previousConsent&&crypto.open(context(user,'preferences','politicalConsent'),previousConsent.data).accepted===true&&crypto.open(context(user,'preferences','politicalConsent'),previousConsent.data).version===customerPolicyVersion
+      if(!accepted&&changes.some(item=>item.kind==='preferences'&&['offices','affiliation'].includes(item.id)&&item.value))throw customerError('Gi et uttrykkelig samtykke før du lagrer politiske profilopplysninger.',403)
+      // Withdrawal clears both fields in the same owner-locked transaction,
+      // including values the browser did not send. Journal deletion for recovery.
+      if(consentChange&&consentChange.value!==true)for(const id of ['offices','affiliation']) {
+        const change=changes.find(item=>item.kind==='preferences'&&item.id===id)
+        if(change)change.value=''
+        else {const row=rows.find(item=>item.kind==='preferences'&&item.id===id);if(row)changes.push({kind:'preferences',id,version:row.version,value:''})}
+        await journal(db,user,'preferences',id)
+      }
+      if(consentChange&&consentChange.value!==true)await journal(db,user,'preferences','politicalConsent')
       for(const change of changes) {
         const row=rows.find(row=>row.kind===change.kind&&row.id===change.id)
         if((row?.version??0)!==change.version || row?.data===null&&change.value!==null&&change.kind!=='preferences') throw customerError('Innholdet er endret på en annen enhet. Hent lagret versjon før du fortsetter.',409)
@@ -120,6 +139,7 @@ export function customerStorage({pool,secret}) {
         }
       }
       for(const change of changes) {
+        if(change.kind==='preferences'&&change.id==='politicalConsent')change.value={accepted:change.value===true,version:customerPolicyVersion,recordedAt:new Date().toISOString()}
         if(change.value===null&&['projects','conversations'].includes(change.kind)) await eraseResource(db,user,change.kind,change.id)
         await db.query(`INSERT INTO ft_customer_document(owner_id,kind,id,version,data) VALUES($1,$2,$3,$4,$5)
           ON CONFLICT(owner_id,kind,id) DO UPDATE SET version=EXCLUDED.version,data=EXCLUDED.data,updated_at=now()`,
@@ -133,7 +153,7 @@ export function customerStorage({pool,secret}) {
     })
   }
   async function journal(db,user,kind,id) {
-    await db.query('INSERT INTO ft_customer_erasure(owner_hash,kind,id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[crypto.ownerHash(user.id),kind,id])
+    await db.query('INSERT INTO ft_customer_erasure(owner_hash,kind,id) VALUES($1,$2,$3) ON CONFLICT(owner_hash,kind,id) DO UPDATE SET erased_at=EXCLUDED.erased_at',[crypto.ownerHash(user.id),kind,id])
   }
   async function eraseResource(db,user,kind,id) {
     const rows=await db.query(`SELECT kind,id FROM ft_customer_resource WHERE owner_id=$1 AND deleted_at IS NULL
@@ -193,7 +213,7 @@ export function customerStorage({pool,secret}) {
         if(!owned.projectId&&!owned.conversationId)await db.query("UPDATE ft_customer_resource SET project_id=$3,conversation_id=$4 WHERE owner_id=$1 AND kind='files' AND id=$2",[user.id,file.assetId,options.projectId??null,options.conversationId])
       }
       const result=await resources.create(user,'jobs',{id,...options})
-      await db.query('INSERT INTO ft_customer_job(storage_key,owner_id,request_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[jobStorageKey(user.id,id),user.id,id])
+      await db.query("INSERT INTO ft_customer_job(storage_key,owner_id,request_id,job_status) VALUES($1,$2,$3,'queued') ON CONFLICT DO NOTHING",[jobStorageKey(user.id,id),user.id,id])
       return result
     })
   }
@@ -204,8 +224,9 @@ export function customerStorage({pool,secret}) {
       const [row]=await sql.query(`SELECT j.data FROM ft_customer_job j WHERE storage_key=$1 AND ${jobLive}`,[key])
       return row?.data?crypto.open('job:'+key,row.data):null
     },
-    async set(key,value) {
-      const rows=await sql.query(`UPDATE ft_customer_job j SET data=$2,updated_at=now() WHERE storage_key=$1 AND ${jobLive} RETURNING storage_key`,[key,crypto.seal('job:'+key,value)])
+    async set(key,value,{jobStatus}={}) {
+      const meta=jobMetadata(jobStatus)
+      const rows=await sql.query(`UPDATE ft_customer_job j SET data=$2,job_status=$3,job_phase=$4,result_status=$5,updated_at=now() WHERE storage_key=$1 AND ${jobLive} RETURNING storage_key`,[key,crypto.seal('job:'+key,value),meta.status,meta.phase,meta.resultStatus])
       if(!rows.length) throw customerError('Analysen er slettet.',410)
     },
     async claim(key,leaseMs) {
@@ -218,8 +239,9 @@ export function customerStorage({pool,secret}) {
       }
       return {
         get:()=>jobCache.get(key),
-        async set(value) {
-          const rows=await sql.query(`UPDATE ft_customer_job j SET data=$3,updated_at=now() WHERE storage_key=$1 AND lease_token=$2 AND lease_until>now() AND ${jobLive} RETURNING storage_key`,[key,token,crypto.seal('job:'+key,value)])
+        async set(value,metadata) {
+          const meta=jobMetadata(metadata)
+          const rows=await sql.query(`UPDATE ft_customer_job j SET data=$3,job_status=$4,job_phase=$5,result_status=$6,updated_at=now() WHERE storage_key=$1 AND lease_token=$2 AND lease_until>now() AND ${jobLive} RETURNING storage_key`,[key,token,crypto.seal('job:'+key,value),meta.status,meta.phase,meta.resultStatus])
           if(!rows.length) throw customerError('Analysen er slettet eller overtatt av en annen arbeider.',409)
         },
         release:()=>sql.query('UPDATE ft_customer_job SET lease_token=NULL,lease_until=NULL WHERE storage_key=$1 AND lease_token=$2',[key,token]),

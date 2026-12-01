@@ -21,6 +21,7 @@ export function customerRuntime() {
 }
 
 export const runtimeCustomerAccess={
+  operations:{receivePing:async id=>(await customerRuntime()).operations.receivePing(id)},
   authorize:async req=>(await customerRuntime()).access.authorize(req),
   owned:async(...args)=>(await customerRuntime()).resources.owned(...args),
   claimJob:async(...args)=>(await customerRuntime()).access.claimJob(...args),

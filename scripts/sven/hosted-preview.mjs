@@ -18,6 +18,8 @@ import { financeLenses } from '../../server/sven/finance-insights.mjs'
 import { runAnalysisCode } from '../../server/sven/run-analysis-code.mjs'
 import { runtimeCustomerAccess } from '../../server/customer/runtime.mjs'
 import { svenEnabled } from '../../server/sven/deployment.mjs'
+import { svenDiagnostic } from '../../server/sven/diagnostics.mjs'
+import { jobStorageKey } from '../../server/customer/storage.mjs'
 
 const model = 'claude-sonnet-5-5'
 const previewModels = [
@@ -79,9 +81,7 @@ export function hostedPreview({
   publishJob,
   access = runtimeCustomerAccess,
   cache = getCache({ namespace: 'fellestall-sven-preview-v1' }),
-  onUsage = ({ phase, input, output, cacheRead, cacheWrite, searches, elapsedMs, stopReason, maxTokens }) => {
-    console.info('[Sven usage]', JSON.stringify({ phase, input, output, cacheRead, cacheWrite, searches, elapsedMs, stopReason, maxTokens }))
-  },
+  onUsage = usage => svenDiagnostic('usage',usage),
 } = {}) {
   const requests = previewRequests(access.jobCache??cache, { leaseMs: invocationLeaseMs, ...(publishJob ? { ttl: 86_400 } : {}) })
   const loadSnapshot = snapshotLoader({ cache })
@@ -91,6 +91,7 @@ export function hostedPreview({
   async function answerQuestion({ question, history, asOf, selectedModel = model, effort = 'default', files = false,
     uploads = [], advanced = false, prior = null, insights = false, refreshSources = false, adaptiveResearch = false, financeTools = false,
     customerId,customerRequestId }, memo) {
+    const diagnosticJob=customerId&&validRequestId(customerRequestId)?jobStorageKey(customerId,customerRequestId).slice('request-v2:'.length):undefined
     const greeting = !uploads.length && interpretGreeting(question)
     if (greeting) return directReply(greeting.reply)
     if (!apiKey) return reply(503, { error: 'Sven-nøkkelen mangler i denne Vercel-previewen.' })
@@ -154,7 +155,7 @@ export function hostedPreview({
                 const message = access.quota
                   ? await access.quota.execute(permit,params,async(approved,measured)=>createRequest({apiKey,model:selectedModel,
                     timeoutMs:publishJob?260_000:null,stream:true,cacheInstructions:true,...(effort==='default'?{}:{effort}),
-                    onUsage:async usage=>{await measured(usage);await onUsage(usage)}})({...approved,signal:requestSignal}))
+                    onUsage:async usage=>{await measured(usage);await onUsage({...usage,jobId:diagnosticJob})}})({...approved,signal:requestSignal}))
                   : await request({ ...params, signal: requestSignal })
                 return isWebSearchPhase(phase) ? compactSearchEvidence(message) : message
               }, { billable: true, beforeStart: async () => {
@@ -230,7 +231,8 @@ export function hostedPreview({
     } catch (error) {
       if (error === continuation) return reply(202, { pending: true, continuation: true })
       if([402,403,503].includes(error.status)&&!error.code)return measuredReply(error.status,{error:error.message,quotaBlocked:true,recoverable:true})
-      console.warn('[Sven preview]', phase, String(error?.message).match(/^Claude API svarte HTTP \d{3}$/)?.[0] ?? error?.code ?? error?.name, ['pause_turn', 'max_tokens', 'refusal'].includes(error?.stopReason) ? error.stopReason : undefined)
+      svenDiagnostic('error',{phase,jobId:diagnosticJob,errorName:error?.name,stopReason:error?.stopReason,
+        status:Number(String(error?.message).match(/^Claude API svarte HTTP (\d{3})$/)?.[1])})
       const limited = /HTTP (402|429)$/.test(error?.message)
       return measuredReply(limited ? 429 : 502, { error: limited
         ? 'Claude har nådd en bruksgrense. Vent litt eller sjekk Sven-budsjettet.'

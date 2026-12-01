@@ -45,8 +45,10 @@ export async function packageSvenRelease({client,publicBuild,output,allowDirty=f
     {src:'^/mobil/$',dest:'/mobil/index.html'},
     {src:'^/api/sven/(?:chat|file|watch)$',dest:'/customer-sven'},
     {src:'^/api/sven/worker$',dest:'/customer-sven-worker'},
+    {src:'^/api/sven/(?:health|maintenance)$',dest:'/customer-sven-operations'},
     {src:'^/api/sven(?:/.*)?$',status:404},
   )
+  config.crons=[...(config.crons??[]),{path:'/api/sven/maintenance',schedule:'22 2 * * *'}]
   await writeFile(resolve(destination,'config.json'),JSON.stringify(config,null,2)+'\n')
   // The inventory stays outside public static files. It contains versions and
   // hashes, never credentials or the path to the private source checkout.

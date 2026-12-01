@@ -56,6 +56,7 @@
       ${register?'<label class="field">Navn<input name="name" autocomplete="name" maxlength="100" required></label>':''}
       ${reset?'':`<label class="field">E-post<input name="email" type="email" autocomplete="email" maxlength="254" value="${encode(api.pendingEmail||'')}" required></label>`}
       ${forgot||verify?'':`<label class="field">${reset?'Nytt passord':'Passord'}<input name="password" type="password" autocomplete="${register||reset?'new-password':'current-password'}" minlength="12" maxlength="128" required></label>${register||reset?'<p class="note">Bruk minst 12 tegn.</p>':''}`}
+      ${register?'<p class="note">Ved å opprette konto godtar du <a href="/vilkar.html" target="_blank" rel="noopener noreferrer">bruksvilkårene</a>. Se <a href="/personvern.html" target="_blank" rel="noopener noreferrer">personvernerklæringen</a> for hvordan konto, chat og vedlegg behandles.</p>':''}
       <p id="customer-auth-status" role="status"></p>
       <button class="btn primary" type="submit">${reset?'Lagre nytt passord':forgot?'Send lenke':register?'Opprett konto':verify?'Send bekreftelsen på nytt':'Logg inn'}</button></form>
       <div class="actions">${register||forgot||verify||reset?'<a class="textlink" href="#konto">Til innlogging</a>':'<a class="textlink" href="#konto/glemt-passord">Glemt passord?</a><a class="textlink" href="#konto/registrer">Opprett konto</a>'}</div>`;
@@ -72,13 +73,20 @@
       <section class="block"><h2>Slett kontoen</h2><p>Kontoen, samtalene, prosjektene, filene og pågående analyser slettes. Kopier du har delt eller lastet ned slettes ikke. Sletting gjennomføres også ved eventuell gjenoppretting fra sikkerhetskopi.</p>
       <form id="customer-delete-form" class="fields"><label class="field">Bekreft med passord<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><p id="customer-auth-status" role="status"></p><button class="btn" type="submit">Slett kontoen min</button></form></section>`;
   };
-  api.handlesForm=id=>['login-form','customer-reset-form','customer-forgot-form','customer-verify-form','customer-delete-form'].includes(id);
+  api.workFields=inputs=>`<p class="note">Arbeid og verv er valgfritt. Politiske opplysninger lagres bare hvis du samtykker. Du kan trekke samtykket tilbake her; da slettes disse to profilfeltene. Samtykket gjelder ikke chat eller vedlegg.</p><label class="choice"><input type="checkbox" name="political-consent"${saved.politicalConsent?.accepted&&saved.politicalConsent.version===api.policyVersion?' checked':''}> Jeg samtykker uttrykkelig til at Fellestall lagrer mine politiske verv og partitilhørighet i profilen.</label>${inputs}<p class="note"><a href="/personvern.html#politisk-profil" target="_blank" rel="noopener noreferrer">Mer om formål, sletting og sikkerhetskopier</a></p>`;
+  api.handlesForm=(id,form)=>['login-form','customer-reset-form','customer-forgot-form','customer-verify-form','customer-delete-form'].includes(id)||id==='profile-form'&&form?.dataset.section==='work';
   api.submitForm=async form=>{
     const fields=new FormData(form),mode=form.dataset.customerMode;
     const button=form.querySelector('[type=submit]');button.disabled=true;status('Arbeider …');
     try {
       const email=String(fields.get('email')||'').trim(),password=String(fields.get('password')||'');
-      if(form.id==='customer-delete-form') {
+      if(form.id==='profile-form') {
+        await api.flush();
+        const accepted=fields.has('political-consent');
+        for(const field of ['job','organization','offices','affiliation'])saved[field]=['offices','affiliation'].includes(field)&&!accepted?'':String(fields.get(field)||'').trim();
+        if(Boolean(saved.politicalConsent?.accepted)!==accepted||saved.politicalConsent?.version!==api.policyVersion)saved.politicalConsent=accepted;
+        api.sync(saved);await api.flush();persist();sheet.close();rerenderMain();notify('Profil og samtykke lagret');
+      } else if(form.id==='customer-delete-form') {
         if(!confirm('Slett kontoen og alt lagret arbeid? Dette kan ikke angres.'))return;
         api.pauseSync();
         try {await json('/api/customer/account',{password},{method:'DELETE'})}
@@ -101,7 +109,7 @@
         await json('/api/customer/auth/reset-password',{token:api.resetToken,newPassword:password},{auth:true});
         api.resetToken=null;form.reset();location.hash='#konto';
       }
-    } catch(error){status(error.message,true)}
+    } catch(error){if(form.id==='profile-form')notify(error.message);else status(error.message,true)}
     finally{button.disabled=false}
   };
   api.logout=async()=>{
@@ -154,7 +162,7 @@
       const response=await nativeFetch('/api/customer/session',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
       if(!response.ok&&response.status!==401)throw Error('Kontoen kunne ikke hentes.');
       if(response.ok) {
-        const value=await response.json();api.user=value.user;api.account=value.account;api.usage=value.usage;
+        const value=await response.json();api.user=value.user;api.account=value.account;api.usage=value.usage;api.policyVersion=value.policyVersion;
         api.storageKey=prefix+api.user.id;api.assetDatabase=prefix+'assets:'+api.user.id;
         await api.loadContent();
       }

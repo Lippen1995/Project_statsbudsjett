@@ -38,7 +38,7 @@ Ved bytte mellom preview og lanseringsdomene må kunden logge inn på nytt. Samm
 
 ## Sikkerhetskopi og isolert gjenoppretting
 
-Operatørverktøyet tar et konsistent, kryptert innholdsuttrekk med kontrollsum og skjemaversjon. Det inkluderer dokumenter, originalfiler, ressursregistre og jobbsjekkpunkter. Passord, konto-e-post fra autentisering, sessions og betalings-/tilgangsdata inngår ikke. Profilens frivillige kontaktopplysninger inngår som øvrig kryptert kundeinnhold. Verktøyet avviser uttrekk eller slettelogger over 150 MB før komprimering, før en fil skrives; da kreves en dimensjonert databasebackup. Autentisering, større arbeidssett og annen drift krever også den vanlige databaseberedskapen.
+Operatørverktøyet tar et konsistent, kryptert uttrekk med kontrollsum og skjemaversjon. Det inkluderer dokumenter, originalfiler, ressursregistre og jobbsjekkpunkter. Fra 1. desember tar automatisk backup og CLI-kommandoen `backup` også med et kryptert gjenopprettingsgrunnlag for kundekonto, passordhash, tilgang, kreditter, kvoter og avregning. Aktive økter og engangslenker inngår ikke. Verktøyet avviser uttrekk eller slettelogger over 150 MB før komprimering; da kreves en dimensjonert databasebackup. Se [driftsrutinen](sven-drift.md) for faktisk privat lagringsmål, automatisk utløp og aktiveringsstatus.
 
 Kommandoene leser forbindelsen og nøkkelgrunnlaget fra operatørmiljøet. Filene opprettes med tilgang 0600 og overskriver ikke eksisterende filer. Ingen hemmelige verdier skal gis som kommandolinjeargument eller lagres i repoet.
 
@@ -51,9 +51,11 @@ node scripts/customer/backup.mjs verify-restore /privat/sven-innhold.backup.json
 
 `verify-restore` kan bare opprette en ny lokal PGlite-base. Det finnes ingen kommandolinjemodus som gjenoppretter mot en produksjons-URL. Biblioteket avviser et ikke tomt mål, feil kontrollsum, feil nøkkel, gammelt skjema eller en slettelogg tatt før kopien. Slettede kontoer og dokumenter fra en nyere logg gjeninnføres ikke. Kundene får utilgjengelige testidentiteter uten passord og økter i den isolerte basen. Aktive leases frigjøres der.
 
+`verify-recovery` prøver i tillegg konto- og kvotetilstanden i en ny lokal base, fortsatt uten aktive økter. Begge moduser setter modellarbeid på pause. Den utvidede modusen merker påbegynte kall som uavklart og setter separat globalt kostnadsstopp til avstemming er gjennomført. Kopier eldre enn 30 dager avvises. Politiske profilfelter krever versjonert, uttrykkelig samtykke; tilbaketrekking tømmer feltene og føres i sletteloggen slik at eldre kopier ikke gjeninnfører dem.
+
 Før en reell driftsgjenoppretting må skriving/sletting stanses og **en ny slettelogg hentes fra det gjeldende systemet før det erstattes**. Loggen fra selve den gamle sikkerhetskopien er utilstrekkelig. Oppbevar logg og nøkkelgrunnlag separat fra databasekopien. Bytte av innloggingshemmelighet uten innholdsmigrering gjør eksisterende kryptert innhold uleselig; en planlagt nøkkelrotasjon må bevare gamle nøkler til data og kopier er migrert.
 
-Daglig produksjonskopi, separat lagringsmål, oppbevaringstid, tilgang til nøkler og faktisk produksjonsgjenoppretting er driftsaktivering i SVEN-L08/SVEN-L09. Denne leveransen dokumenterer og prøver innholdsformat og isolert gjenoppretting, og oppretter ingen uavtalt ekstern tjeneste eller planlagt jobb.
+1. desember er et privat Vercel Blob-lagringsmål i Frankfurt opprettet og prøvd med syntetiske data, nektet anonym tilgang, kontrollert tilbakelesing og automatisk utløp innen 30 dager. Daglig produksjonsbackup og ny driftskontroll er pakket, men aktiveres først med godkjent publisering. Det er ikke tatt noen faktisk kundekopi fra produksjon. Første produksjonskopi, reell beredskapsdeployment og leverandørkontoens harde kostnadsgrense skal bekreftes før LIVE; se [driftsrutinen](sven-drift.md).
 
 ## Kontrollbevis
 

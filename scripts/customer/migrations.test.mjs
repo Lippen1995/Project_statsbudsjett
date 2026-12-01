@@ -8,6 +8,7 @@ import { testDatabase } from '../admin/test-support.mjs'
 import { migrateCustomers } from '../../server/customer/migrations.mjs'
 import { packageCustomer } from './package.mjs'
 import { customerMail } from '../../server/customer/mail.mjs'
+import { packageAdmin } from '../admin/package.mjs'
 
 test('kundemigrering er atomisk og gjentakbar og bevarer eksisterende administratorkonto',async t=>{
   const db=await testDatabase()
@@ -28,7 +29,7 @@ test('kundemigrering er atomisk og gjentakbar og bevarer eksisterende administra
   await db.sql.query('INSERT INTO ft_customer_user(id,name,email) VALUES($1,$2,$3)',[id,'Behold meg','behold@example.test'])
   await migrateCustomers(db.pool)
   assert.equal((await db.sql.query('SELECT id FROM ft_customer_user'))[0].id,id)
-  assert.equal((await db.sql.query('SELECT version FROM ft_customer_schema'))[0].version,3)
+  assert.equal((await db.sql.query('SELECT version FROM ft_customer_schema'))[0].version,4)
   assert.deepEqual((await db.sql.query('SELECT id,email FROM ft_admin_user'))[0],original)
 })
 
@@ -37,7 +38,7 @@ test('kundepakken inkluderer selvstendig funksjon og SQL uten administratorboots
   t.after(()=>rm(output,{recursive:true,force:true}))
   await packageCustomer(output)
   const directory=join(output,'functions/customer-api.func')
-  const schema=await readFile(join(directory,'schema.sql'),'utf8')
+  const schema=await readFile(join(directory,'customer-schema.sql'),'utf8')
   const source=await readFile(join(directory,'index.mjs'),'utf8')
   assert.match(schema,/ft_customer_resource/)
   assert.doesNotMatch(schema,/ft_admin_user/)
@@ -45,10 +46,20 @@ test('kundepakken inkluderer selvstendig funksjon og SQL uten administratorboots
   assert.equal(JSON.parse(await readFile(join(directory,'.vc-config.json'),'utf8')).handler,'index.mjs')
 })
 
+test('administrasjonspakken beholder separate SQL-ressurser når kundedrift tas med',async t=>{
+  const output=await mkdtemp(join(tmpdir(),'fellestall-admin-customer-schema-'))
+  t.after(()=>rm(output,{recursive:true,force:true}))
+  await packageAdmin(output)
+  const directory=join(output,'functions/admin-api.func')
+  const [admin,customer]=await Promise.all(['schema.sql','customer-schema.sql'].map(file=>readFile(join(directory,file),'utf8')))
+  assert.match(admin,/ft_admin_user/);assert.doesNotMatch(admin,/ft_customer_operations/)
+  assert.match(customer,/ft_customer_operations/);assert.doesNotMatch(customer,/ft_admin_user/)
+})
+
 test('skjema 1 oppgraderes med lagring uten å endre kunde eller eierskap',async t=>{
   const db=await testDatabase();t.after(()=>db.engine.close())
   // Simulate the account-only schema already running in a preview.
-  const schema=await readFile(new URL('../../server/customer/schema.sql',import.meta.url),'utf8')
+  const schema=await readFile(new URL('../../server/customer/customer-schema.sql',import.meta.url),'utf8')
   await db.engine.exec(schema.split('ALTER TABLE ft_customer_resource')[0])
   await db.engine.exec('CREATE TABLE ft_customer_schema(id integer PRIMARY KEY,version integer NOT NULL,updated_at timestamptz DEFAULT now()); INSERT INTO ft_customer_schema(id,version) VALUES(1,1)')
   const id=randomUUID(),project=randomUUID()
@@ -57,7 +68,7 @@ test('skjema 1 oppgraderes med lagring uten å endre kunde eller eierskap',async
   await migrateCustomers(db.pool);await migrateCustomers(db.pool)
   assert.equal((await db.sql.query('SELECT owner_id FROM ft_customer_resource WHERE id=$1',[project]))[0].owner_id,id)
   assert.equal((await db.sql.query('SELECT name FROM ft_customer_user WHERE id=$1',[id]))[0].name,'Eksisterende kunde')
-  assert.equal((await db.sql.query('SELECT version FROM ft_customer_schema'))[0].version,3)
+  assert.equal((await db.sql.query('SELECT version FROM ft_customer_schema'))[0].version,4)
   assert.deepEqual(await db.sql.query('SELECT * FROM ft_customer_document'),[])
 })
 

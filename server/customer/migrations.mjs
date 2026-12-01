@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 
-export const customerSchemaVersion = 3
+export const customerSchemaVersion = 4
 
 export async function migrateCustomers(pool) {
   const client = await pool.connect()
@@ -14,7 +14,7 @@ export async function migrateCustomers(pool) {
     await client.query('CREATE TABLE IF NOT EXISTS ft_customer_schema (id integer PRIMARY KEY CHECK (id=1), version integer NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())')
     const current = await client.query('SELECT version FROM ft_customer_schema WHERE id=1')
     if (!(current.rows[0]?.version >= customerSchemaVersion)) {
-      const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8')
+      const schema = await readFile(new URL('./customer-schema.sql', import.meta.url), 'utf8')
       for (const statement of schema.split(';').map(value=>value.trim()).filter(Boolean)) await client.query(statement)
       await client.query('INSERT INTO ft_customer_schema(id,version) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET version=EXCLUDED.version,updated_at=now()', [customerSchemaVersion])
     }

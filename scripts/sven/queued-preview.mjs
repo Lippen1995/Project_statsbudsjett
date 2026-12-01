@@ -3,6 +3,7 @@ import { QueueClient } from '@vercel/queue'
 import { hostedPreview } from './hosted-preview.mjs'
 import { previewJobCodec, validRequestId } from '../../server/sven/preview-requests.mjs'
 import { svenEnabled, svenQueueTopic, svenQueueRegion } from '../../server/sven/deployment.mjs'
+import { runtimeCustomerAccess } from '../../server/customer/runtime.mjs'
 export { default as watch } from './preview-watch.mjs'
 
 export function queuedSven({queue=new QueueClient({region:svenQueueRegion}),topic=svenQueueTopic,
@@ -24,6 +25,10 @@ export function queuedSven({queue=new QueueClient({region:svenQueueRegion}),topi
     let job
     try{job=codec.unpack(packet.checkpoint)}catch{return}
     if(!validRequestId(job?.id)||!Number.isInteger(job.state?.revision))return
+    if(job.state.opsPing===true) {
+      if(job.state.revision===0)await (options.access?.operations??runtimeCustomerAccess.operations).receivePing(job.id)
+      return
+    }
     const result=await chat.work(job.id,job.state)
     if(result.status===202&&!result.body.background)throw retryDelivery
     if(result.status===503&&result.body.recoverable)throw retryStorage

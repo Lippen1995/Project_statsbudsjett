@@ -167,14 +167,18 @@ Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspa
 
 ### SVEN-L09 Personvern, drift og tilbakeføring
 
-**Frist:** 3. desember. **Avhengigheter:** SVEN-L03 til SVEN-L08. **Status:** Åpen.
+**Frist:** 3. desember. **Avhengigheter:** SVEN-L03 til SVEN-L08. **Status:** Driftskontroll, privat backup og personvernendringer implementert 1. desember; kontofakta og faktisk produksjonsaktivering gjenstår. Se [driftsrutine og kontrollbevis](sven-drift.md).
 
 - [ ] Personvern og vilkår dekker kundekonto, samtaler, vedlegg, AI-leverandør, betaling, lagringstid og faktisk sletting.
-- [ ] Brukeren forstår hvordan private vedlegg behandles; produksjonslogger unngår privat dialog og filinnhold.
-- [ ] Delingsdialogen oppgir riktig mottakerkrets og forklarer at lenken inneholder en kopi som ikke tilbakekalles ved sletting av originalen. Profilens felt for politiske verv og parti/liste inngår i beskrivelsen av personopplysninger.
-- [ ] Overvåking kontrollerer chat-API, kø, fastlåste jobber, modellfeil og kostnader; redaksjonell GitHub-helse brukes ikke som bevis for chathelse.
-- [ ] En ansvarlig kan undersøke en feil via jobb-ID og stoppe nytt fakturerbart arbeid uten å miste lagrede resultater.
-- [ ] Tilbakeføring av den samlede klient- og serverleveransen er prøvd med kontroll av lagrede data og kvoter.
+- [x] Klienten og personvernteksten beskriver private vedlegg. Tillatte loggfelter utelater privat dialog, filnavn og rå feiltekst; kontrollert med injisert privat testinnhold.
+- [x] Delingsdialogen forklarer mottakerkrets og faste kopier. Frivillige politiske profilfelt krever eget samtykke med versjon og servertidspunkt. Tilbaketrekking tømmer feltene atomisk og håndheves også ved gjenoppretting.
+- [x] Chat-/køhelse, fastlåste jobber, modellfeil, kostnader og fersk backup inngår i den nye overvåkingen. Kømålingen bruker samme krypterte konsument uten modellkall. Faktisk utrulling og alarmkontroll følger produksjonsaktiveringen.
+- [x] Administrator kan bruke jobb-ID og databasebasert nødstopp, med passordbekreftelse og revisjonslogg. Egen kostnadssperre og uavklarte reservasjoner overlever gjenåpning.
+- [x] Lokal tilbakeføringsøvelse mellom to samlede pakker bevarer innhold, originalfil, saldo og uavklart forbruk. Gammel kode prøves med sin egen modellaktivering av; arbeideren svarer 503 uten kvittering. Faktisk beredskapsdeployment og produksjonskontroll gjenstår ved utrulling.
+
+Privat Blob-mål er opprettet og prøvd mot den faktiske tjenesten med syntetisk kopi, kontrollert utløp, nektet anonym tilgang og isolert gjenoppretting. Daglig cron, tilbakelesing, konto-/kvotegjenoppretting, retensjon og gjenoppretting med fersk slettelogg er implementert. Før LIVE må juridisk tilbyder/behandlingsansvarlig, databehandler-/overføringsgrunnlag og Anthropic-arbeidsområdets uavhengige harde grense bekreftes. Betalingsvilkår fullføres sammen med betaling til slutt. Første produksjonskopi og faktisk driftsaktivering skal kontrolleres på godkjent leveranse.
+
+**Presisering om testmiljø:** Et bestemt GitHub Preview-miljø, en Development-nøkkel eller en bestemt isolert database er ikke selvstendige lanseringskrav. Den nødvendige kontrollen er en avgrenset, dokumentert full brukerreise med ekte modell, e-post, runtime og kø før lansering. Oppsettet over er ett mulig gjennomføringsløp og kan forenkles uten å fjerne selve kontrollen.
 
 ### SVEN-L10 Lanseringskandidat og kvalitetskontroll
 

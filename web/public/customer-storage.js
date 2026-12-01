@@ -2,7 +2,7 @@
 // The browser cache is an outbox. PostgreSQL versions decide which writes win.
 window.FellestallStorage=(api,{request})=>{
   const lists={projects:'svenProjects',conversations:'talks',analyses:'svenAnalyses',watches:'svenWatches',watchEvents:'svenWatchEvents'};
-  const preferences=['name','email','municipality','followMunicipality','useFollowAsDefault','phone','job','organization','offices','affiliation','research','interestTopics','theme','units','bookmarks','shortcuts','svenModel','svenEffort'];
+  const preferences=['name','email','municipality','followMunicipality','useFollowAsDefault','phone','job','organization','offices','affiliation','politicalConsent','research','interestTopics','theme','units','bookmarks','shortcuts','svenModel','svenEffort'];
   const key=item=>item.kind+':'+item.id;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const clone=value=>JSON.parse(JSON.stringify(value));

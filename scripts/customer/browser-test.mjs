@@ -75,6 +75,19 @@ try {
   // Exercise the existing save-analysis operation with the controlled reply.
   await pa.evaluate(()=>{svenSaveAnalysis(0);sheet.close();saved.municipality='Stavanger';saved.job='Folkevalgt';persist()})
   await pa.evaluate('window.FellestallCustomer.flush()')
+  await pa.goto(base+'/#profil')
+  await pa.locator('[data-action="profile-edit:work"]').click()
+  await pa.locator('[name="political-consent"]').check()
+  await pa.locator('[name="affiliation"]').fill('Syntetisk testparti')
+  await pa.locator('#profile-form [type=submit]').click()
+  await pa.waitForFunction('saved.politicalConsent?.accepted===true&&Boolean(saved.politicalConsent.recordedAt)')
+  await pa.locator('[data-action="profile-edit:work"]').click()
+  await pa.screenshot({path:resolve(artifacts,'political-profile-consent.png')})
+  await pa.locator('[name="political-consent"]').uncheck()
+  await pa.locator('#profile-form [type=submit]').click()
+  await pa.waitForFunction('saved.politicalConsent?.accepted===false&&saved.affiliation===""')
+  assert.equal(await pa.evaluate('saved.job'),'Folkevalgt')
+  await pa.goto(base+'/#sven')
   const resources={}
   for(const kind of ['projects','conversations','jobs','files']) {
     const value=await(await a.request.get(base+'/api/customer/resources/'+kind)).json()
