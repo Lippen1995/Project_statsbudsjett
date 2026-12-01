@@ -161,6 +161,8 @@ Grunnlag: [forespørselslageret](../server/sven/preview-requests.mjs) og [køarb
 
 Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspakke.md). Alle 195 backendtester og 245 frontendtester består. Lokal komplett brukerreise og de tre eksisterende mobilreisene består med kontrollert modell og lokal køtransport. Delte figurer og PDF-marger er også kontrollert visuelt; dette erstatter ikke live modell/e-post eller faktisk Vercel-kø.
 
+[Preview-oppsettet](sven-preview.md) er kontrollert 1. desember: eksisterende modellnøkkel kan brukes, og separat kundehemmelighet og midlertidig testkvote er lagret bare for Preview. Egen testdatabase og Resend-oppsett mangler. Kontrollen av miljømetadata og HTTP kan kjøres før fakturerbare modellkall. Development er ikke et krav. GitHub-kontrollen for `4983f65` er grønn.
+
 ### SVEN-L09 Personvern, drift og tilbakeføring
 
 **Frist:** 3. desember. **Avhengigheter:** SVEN-L03 til SVEN-L08. **Status:** Åpen.
