@@ -71,7 +71,8 @@ export function customerStorage({pool,secret}) {
     if(change.kind!=='preferences'&&change.value!==null&&(!isObject(change.value)||change.value.id!==change.id)) throw customerError('Innholdets ID stemmer ikke.')
     if(change.kind==='preferences'&&change.value!==null) {
       const {id,value}=change
-      const valid=['politicalConsent','useFollowAsDefault'].includes(id)?typeof value==='boolean':['interestTopics','bookmarks'].includes(id)?Array.isArray(value)&&value.every(item=>typeof item==='string'):id==='shortcuts'?isObject(value):typeof value==='string'&&value.length<=1000
+      const valid=id==='politicalConsent'?isObject(value)&&Object.keys(value).length===2&&typeof value.accepted==='boolean'&&typeof value.version==='string'&&(value.accepted===false||value.version===customerPolicyVersion):
+        id==='useFollowAsDefault'?typeof value==='boolean':['interestTopics','bookmarks'].includes(id)?Array.isArray(value)&&value.every(item=>typeof item==='string'):id==='shortcuts'?isObject(value):typeof value==='string'&&value.length<=1000
       if(!valid)throw customerError('Ugyldig profilvalg.')
     }
     if(change.value!==null&&change.kind==='conversations'&&(!Array.isArray(change.value.messages)||typeof change.value.title!=='string'||
@@ -102,17 +103,18 @@ export function customerStorage({pool,secret}) {
       const rows=await db.query('SELECT * FROM ft_customer_document WHERE owner_id=$1',[user.id])
       const consentChange=changes.find(item=>item.kind==='preferences'&&item.id==='politicalConsent')
       const previousConsent=rows.find(item=>item.kind==='preferences'&&item.id==='politicalConsent'&&item.data)
-      const accepted=consentChange?consentChange.value===true:previousConsent&&crypto.open(context(user,'preferences','politicalConsent'),previousConsent.data).accepted===true&&crypto.open(context(user,'preferences','politicalConsent'),previousConsent.data).version===customerPolicyVersion
+      const recordedConsent=previousConsent?crypto.open(context(user,'preferences','politicalConsent'),previousConsent.data):null
+      const accepted=consentChange?consentChange.value?.accepted===true:recordedConsent?.accepted===true&&recordedConsent.version===customerPolicyVersion
       if(!accepted&&changes.some(item=>item.kind==='preferences'&&['offices','affiliation'].includes(item.id)&&item.value))throw customerError('Gi et uttrykkelig samtykke før du lagrer politiske profilopplysninger.',403)
       // Withdrawal clears both fields in the same owner-locked transaction,
       // including values the browser did not send. Journal deletion for recovery.
-      if(consentChange&&consentChange.value!==true)for(const id of ['offices','affiliation']) {
+      if(consentChange&&!accepted)for(const id of ['offices','affiliation']) {
         const change=changes.find(item=>item.kind==='preferences'&&item.id===id)
         if(change)change.value=''
         else {const row=rows.find(item=>item.kind==='preferences'&&item.id===id);if(row)changes.push({kind:'preferences',id,version:row.version,value:''})}
         await journal(db,user,'preferences',id)
       }
-      if(consentChange&&consentChange.value!==true)await journal(db,user,'preferences','politicalConsent')
+      if(consentChange&&!accepted)await journal(db,user,'preferences','politicalConsent')
       for(const change of changes) {
         const row=rows.find(row=>row.kind===change.kind&&row.id===change.id)
         if((row?.version??0)!==change.version || row?.data===null&&change.value!==null&&change.kind!=='preferences') throw customerError('Innholdet er endret på en annen enhet. Hent lagret versjon før du fortsetter.',409)
@@ -139,7 +141,7 @@ export function customerStorage({pool,secret}) {
         }
       }
       for(const change of changes) {
-        if(change.kind==='preferences'&&change.id==='politicalConsent')change.value={accepted:change.value===true,version:customerPolicyVersion,recordedAt:new Date().toISOString()}
+        if(change.kind==='preferences'&&change.id==='politicalConsent')change.value={accepted,version:customerPolicyVersion,recordedAt:new Date().toISOString()}
         if(change.value===null&&['projects','conversations'].includes(change.kind)) await eraseResource(db,user,change.kind,change.id)
         await db.query(`INSERT INTO ft_customer_document(owner_id,kind,id,version,data) VALUES($1,$2,$3,$4,$5)
           ON CONFLICT(owner_id,kind,id) DO UPDATE SET version=EXCLUDED.version,data=EXCLUDED.data,updated_at=now()`,

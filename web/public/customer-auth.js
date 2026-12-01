@@ -84,7 +84,7 @@
         await api.flush();
         const accepted=fields.has('political-consent');
         for(const field of ['job','organization','offices','affiliation'])saved[field]=['offices','affiliation'].includes(field)&&!accepted?'':String(fields.get(field)||'').trim();
-        if(Boolean(saved.politicalConsent?.accepted)!==accepted||saved.politicalConsent?.version!==api.policyVersion)saved.politicalConsent=accepted;
+        if(Boolean(saved.politicalConsent?.accepted)!==accepted||saved.politicalConsent?.version!==api.policyVersion)saved.politicalConsent={accepted,version:api.policyVersion};
         api.sync(saved);await api.flush();persist();sheet.close();rerenderMain();notify('Profil og samtykke lagret');
       } else if(form.id==='customer-delete-form') {
         if(!confirm('Slett kontoen og alt lagret arbeid? Dette kan ikke angres.'))return;
