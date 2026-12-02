@@ -2,25 +2,29 @@
 
 Arbeidet hører til steg 4 i [lanseringsplanen](sven-lansering.md). Kontokvoter og måling er implementert på PR-grenen. Betalingskoblingen er ikke ferdig; ingen kunde kan kjøpe eller aktivere betalt tilgang gjennom denne leveransen alene. PR #90 forblir utkast uten utrulling.
 
-## Avklarte priser og forslag til kapasitet
+## Avklarte priser og kapasitet
 
-Simen bekreftet 26. november 2026 **314 NOK eks. mva. per måned** og at ekstra kapasitet skal kunne kjøpes ved lansering. Endelig avgift og totalbeløp skal fremgå av betalingsflyten. Pris/mengde for påfyll, inkludert kapasitet og utløpsvilkår er fortsatt produktvalg.
+Simen bekreftet 26. november 2026 **314 NOK eks. mva. per måned** og at ekstra kapasitet skal kunne kjøpes ved lansering. **2. desember godkjente han kapasitetsforslaget og ba om kjøp av flere rammer samtidig.** Endelig avgift og totalbeløp skal fremgå av betalingsflyten.
 
-Følgende er et **konkret forslag, ikke aktivert konfigurasjon**:
+Følgende er fastsatte lanseringsvilkår. Produksjonskvote og betaling er ikke aktivert av denne definisjonen:
 
-Forslaget er nå samlet i `server/customer/offering.mjs`, med `approval: null` frem til Simens avklaring. Mobilklargjøringen lager abonnementssidens pris-/kapasitetsopplysninger fra denne kilden. Forslaget vises tydelig som planlagt tilbud, med kjøp stengt. Det oppretter ingen kunde-, kreditt- eller betalingsrettighet. `node scripts/customer/offer.mjs show` viser hele forslaget. Generering av en aktiveringskonfigurasjon krever bekreftede vilkår og en eksplisitt global appgrense; `--draft` er bare for lokal gjennomgang. Ingen Vercel-verdi endres av verktøyet.
+Vilkårene er samlet i `server/customer/offering.mjs`, med Simens bekreftelse datert 2. desember. Mobilklargjøringen lager abonnementssidens opplysninger fra denne kilden. Kjøp er fortsatt stengt til betalingskoblingen er klar. Definisjonen oppretter ingen kunde-, kreditt- eller betalingsrettighet. `node scripts/customer/offer.mjs show` viser vilkårene. Generering av kvoteoppsett krever en eksplisitt global appgrense. Ingen Vercel-verdi endres av verktøyet.
 
-| Tilgang | Kundepris | Foreslått vektet kapasitet | Modeller og periode |
+| Tilgang | Kundepris | Vektet kapasitet | Modeller og periode |
 | --- | --- | --- | --- |
 | Gratis | 0 kr | API-kost tilsvarende 1 USD per måned | Sonnet; kalenderperioder i Europe/Oslo |
 | Betalt | 314 kr eks. mva. per måned, bekreftet pris | API-kost tilsvarende 8 USD per abonnementsperiode | Sonnet og Opus; perioden fra betalingsleverandøren |
-| Påfyll | Forslag: 49 kr eks. mva. | API-kost tilsvarende 1 USD ekstra | Følger kontoens modelltilgang; forslag uten utløp, til saldoen er brukt |
+| Påfyll | 49 kr eks. mva. per ramme | API-kost tilsvarende 1 USD ekstra per ramme | Følger kontoens modelltilgang; uten utløp, til saldoen er brukt |
+
+Kunden kan velge **1–100 rammer per kjøp** og ser totalprisen fortløpende. Tre rammer koster 147 kr eks. mva. og gir 3 USD intern kostnadsramme; ti koster 490 kr eks. mva. og gir 10 USD. Antallet beholdes ved navigasjon og oppdatering av kontostatus, men en ny sideoppstart begynner med én ramme. Null, negative tall, desimaltall og antall over grensen avvises.
+
+`topupQuote(quantity)` beregner autoritativ pris i øre og samlet kapasitet på serveren fra den godkjente definisjonen. Nettleserens pris eller saldo er ikke autoritet. Betalingsintegrasjonen skal bruke denne beregningen og kreditere samlet kapasitet én gang etter bekreftet betaling. Ingen faktisk checkout eller betalingshendelse er implementert i denne leveransen. Den interne kredittprøven med tre rammer er et syntetisk operatøroppsett, ikke en testbetaling.
 
 Dette er interne kostnadsbudsjetter. Kunden ser prosent, reservasjoner og neste periode, uten å måtte regne tokens eller dollar. Beløpene er ikke et løfte om et bestemt antall analyser. En oppgradering starter en betalt kapasitetsperiode uten å slette historikk. En avsluttet betalt periode går tilbake til gratis modelltilgang. Eventuell gyldig ekstrasaldo kan beholdes uten at den alene gir tilgang til betalingsmodellene.
 
 Som **regneeksempel**, ikke målt gjennomsnitt: 10 000 ordinære inputtokens, 2 000 outputtokens, 100 000 cachelesinger, 2 000 femminutters cacheskrivinger og to søk koster 0,075 USD med Sonnet eller 0,13 USD med Opus etter prislisten nedenfor. Et budsjett på 8 USD rommer omtrent 106 slike Sonnet-eksempler. En faktisk analyse kan ha flere modelltrinn og et helt annet forbruk. Reelle pilottall og valuta-/driftskostnader skal kontrolleres før kapasiteten aktiveres.
 
-Det globale driftsbudsjettet må også dimensjoneres. Dersom alle bruker hele den foreslåtte rammen, krever 25 gratis og 5 betalende kontoer 65 USD, 50 gratis og 10 betalende 130 USD, og 100 gratis og 25 betalende 300 USD per måned, før påfyll og annen bruk. Dette er kapasitetsbudsjetter, ikke målt forbruk. En leverandørgrense velges derfor uttrykkelig; den utledes ikke fra abonnementsprisen. Ved en illustrativ valutakurs på 11 NOK/USD koster en brukt betalt ramme 88 NOK og et brukt påfyll 11 NOK før øvrig drift/betalingskostnader. Dette er et scenario, ikke en kontrollert dagskurs eller en fortjenestegaranti.
+Det globale driftsbudsjettet må også dimensjoneres. Dersom alle bruker hele den fastsatte rammen, krever 25 gratis og 5 betalende kontoer 65 USD, 50 gratis og 10 betalende 130 USD, og 100 gratis og 25 betalende 300 USD per måned, før påfyll og annen bruk. Dette er kapasitetsbudsjetter, ikke målt forbruk. En leverandørgrense velges derfor uttrykkelig; den utledes ikke fra abonnementsprisen. Ved en illustrativ valutakurs på 11 NOK/USD koster en brukt betalt ramme 88 NOK og et brukt påfyll 11 NOK før øvrig drift/betalingskostnader. Dette er et scenario, ikke en kontrollert dagskurs eller en fortjenestegaranti.
 
 ## Prisgrunnlag
 
@@ -77,7 +81,7 @@ Den automatiske driftskopien omfatter fra 1. desember også konto-, tilgangs-, k
 
 `#innstillinger/abonnement` viser gratis og betalt tilbud, bekreftet pris på 314 NOK eks. mva. per måned og kontoens faktiske kapasitet. Gjest kan opprette konto eller logge inn. En innlogget kunde ser gjeldende plan, bruk, reservasjoner, ekstra kapasitet, tilgjengelige modeller og dato fra `GET /api/customer/usage`. Gratis viser neste kalenderperiode; betalt viser tilgangens sluttdato uten å påstå automatisk fornyelse. Siden oppdateres ved fokus, under aktiv bruk og med «Oppdater status». Ved nettverksfeil merkes opplysningene som sist bekreftet. Oppdatering beholder tastaturfokus.
 
-«Kjøp åpner snart», påfyll og abonnementsadministrasjon er deaktivert med en synlig forklaring. Ingen klikk oppretter saldo eller betalt tilgang. Endelig inkludert kapasitet, modelltilgang og påfyllsvilkår er fortsatt åpne produktvalg og vises ikke som vedtatte tilbud. Kapasitetsdialogen lenker til siden. Både skript og den nye `customer-subscription.css` følger den deterministiske mobilklargjøringen; det private klientgrunnlaget endres ikke.
+«Kjøp åpner snart», påfyll og abonnementsadministrasjon er deaktivert med en synlig forklaring. Ingen klikk oppretter saldo eller betalt tilgang. Inkludert kapasitet, modelltilgang og påfyllsvilkår er godkjent 2. desember og vises på abonnementssiden. Kapasitetsdialogen lenker til antallsvalget. Både skript og `customer-subscription.css` følger den deterministiske mobilklargjøringen; det private klientgrunnlaget endres ikke.
 
 `scripts/customer/subscription-browser-test.mjs` kontrollerer gjesteregistrering, virkelig servermålt bruk, lokal manipulasjon uten oppgradering, faktisk servertilgang etter en intern testoperatørs endring og tilbakefall til gratis etter utløpt betalt periode. Historikken beholdes. Skriptet prøver også tom/manglende kapasitet, feil, reservasjoner og ekstrasaldo med kontrollerte lesesvar, samt tastatur og 320/390/760 piksler i lyst og mørkt tema. Disse lesesvarene oppretter ingen regnskaps- eller betalingshendelse.
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { launchOffering,publicOffering,offeringQuotas } from '../../server/customer/offering.mjs'
+import { launchOffering,publicOffering,offeringQuotas,topupQuote } from '../../server/customer/offering.mjs'
 import { reservationQuote } from '../../server/customer/quota-config.mjs'
 import { customerDatabase } from './test-support.mjs'
 import { customerQuota } from '../../server/customer/quota.mjs'
@@ -9,6 +9,7 @@ const configuration=globalMonthlyNano=>offeringQuotas({globalMonthlyNano,allowDr
 test('tilbudet har én kilde, skjuler interne kostnadsbeløp og krever bekreftelse og eksplisitt driftsbudsjett',()=>{
   const publicOffer=publicOffering()
   assert.equal(publicOffer.paid.priceExVat,314)
+  assert.equal(publicOffer.confirmed,true)
   assert.equal(publicOffer.paid.capacityMultiple,launchOffering.paid.monthlyNano/launchOffering.free.monthlyNano)
   assert.equal(publicOffer.topup.capacityMultiple,launchOffering.topup.amountNano/launchOffering.free.monthlyNano)
   assert.doesNotMatch(JSON.stringify(publicOffer),/monthlyNano|amountNano|USD/)
@@ -19,6 +20,29 @@ test('tilbudet har én kilde, skjuler interne kostnadsbeløp og krever bekreftel
   const config=configuration(10e9)
   assert.deepEqual(config.plans.free.models,launchOffering.free.models)
   assert.equal(config.plans.paid.monthlyNano,launchOffering.paid.monthlyNano)
+})
+
+test('flere påfyllsrammer får serverberegnet total og kreditt; ugyldig antall kan ikke gi et tilbud',()=>{
+  const quote=topupQuote(3)
+  assert.deepEqual(quote,{offerVersion:launchOffering.version,currency:'NOK',quantity:3,unitPriceExVatOre:4900,totalExVatOre:14700,amountNano:3e9,expiresAt:null})
+  assert.equal(topupQuote(10).totalExVatOre,49000)
+  assert.equal(topupQuote(launchOffering.topup.maxQuantity).amountNano,launchOffering.topup.maxQuantity*1e9)
+  for(const invalid of [0,-1,1.5,'3',NaN,Infinity,launchOffering.topup.maxQuantity+1,Number.MAX_SAFE_INTEGER,{quantity:3,totalExVatOre:1}]) {
+    assert.throws(()=>topupQuote(invalid),error=>error.status===400)
+  }
+  assert.throws(()=>topupQuote(3,{offer:{...launchOffering,approval:null}}),error=>error.status===503)
+})
+
+test('ett internt bekreftet påfyll med flere rammer krediteres én gang og beholdes uten utløp',async t=>{
+  const db=await customerDatabase();t.after(()=>db.engine.close())
+  const {user}=await db.register('multi-frame@example.test'),quote=topupQuote(3)
+  // Internal synthetic receipt, not a browser checkout or actual payment.
+  const input={source:'synthetic-multi-frame-receipt',amount:quote.amountNano,expiresAt:quote.expiresAt}
+  await db.service.quota.credit(user,input);await db.service.quota.credit(user,input)
+  const state=await db.service.quota.summary(user)
+  assert.equal(state.extra,3e9)
+  const {rows}=await db.pool.query('SELECT amount,expires_at FROM ft_customer_quota_credit WHERE owner_id=$1',[user.id])
+  assert.equal(rows.length,1);assert.equal(Number(rows[0].amount),3e9);assert.equal(rows[0].expires_at,null)
 })
 
 test('en gratis månedsramme kan reservere kildearbeid uten å fjerne valgte verktøy eller svekke kostnadsgrensen',()=>{

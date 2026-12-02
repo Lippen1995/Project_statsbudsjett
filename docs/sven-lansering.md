@@ -54,8 +54,8 @@ Autonom læring i produksjon, en komplett historisk kildekatalog, ny generell an
 | --- | --- | --- |
 | Både gratis og betalt versjon | Bekreftet av Simen 26. november. | Inngår i alle relevante konto-, kvote- og betalingstester. |
 | Pris, valuta, faktureringsperiode og visning av eventuell merverdiavgift | Simen bekreftet 26. november: 314 NOK eks. mva. per måned. Avgiftsberegning og endelig totalpris skal fremgå ved kjøp. | Inngår i SVEN-L06. |
-| Inkludert kapasitet, periode og funksjons-/modelltilgang for hvert nivå | Åpent. | Simen, med målt kostnadsgrunnlag fra implementeringen, før SVEN-L05 og SVEN-L06 ferdigstilles. |
-| Kjøp av ekstra kapasitet, pris, utløp og overføring til ny periode | Simen bekreftet 26. november at ekstra kapasitet skal kunne kjøpes. Pris, mengde og utløps-/overføringsvilkår gjenstår. Previewens gratis påfyll er ikke et produktvilkår. | Simen, før SVEN-L06 ferdigstilles. |
+| Inkludert kapasitet, periode og funksjons-/modelltilgang for hvert nivå | Godkjent av Simen 2. desember: gratis én ramme per Oslo-måned/Sonnet; betalt åtte rammer per abonnementsperiode/Sonnet og Opus. Internt tilsvarer én ramme 1 USD modellkostnad. Ubrukt inkludert kapasitet overføres ikke. | Fastsatt; faktisk kvoteaktivering kontrolleres i SVEN-L05/SVEN-L08. |
+| Kjøp av ekstra kapasitet, pris, utløp og overføring til ny periode | Godkjent 2. desember: 49 NOK eks. mva. per ramme uten utløp; kan kjøpe flere rammer samtidig. Ekstrasaldo beholdes ved nedgradering, med kontotypens modelltilgang. | Antallsvalg og serverberegning er klargjort; betaling følger SVEN-L06. |
 | Mobilklientens kilde og funksjonsinventar | Bekreftet 26. november: privat Sites-repo, `preview/sven-cost`, commit `55bfa030951d4736a0c06e50eb62e35a387f7640`, rot `dist/`. Se [inventaret](sven-mobilinventar.md). | SVEN-L01 lukket; samlet produksjonspakke gjenstår i SVEN-L08. |
 | Mobiladresse og forside | Simen bekreftet 1. desember: mobilklienten på `/mobil/`, med automatisk videresending når forsiden åpnes fra en mobiltelefon. Desktop beholder dagens forside. | Inngår i SVEN-L08 og mobilkontroll før lansering. |
 
@@ -80,13 +80,13 @@ Bevis: [klientgrunnlag, funksjonsinventar og kontroller](sven-mobilinventar.md).
 
 ### SVEN-L02 Vilkår for gratis og betalt versjon
 
-**Frist:** Før SVEN-L05 og SVEN-L06 ferdigstilles 1. desember. **Avhengigheter:** Simens produktvalg og målt kostnadsgrunnlag. **Status:** Åpen.
+**Frist:** Før SVEN-L05 og SVEN-L06 ferdigstilles. **Avhengigheter:** Simens produktvalg og målt kostnadsgrunnlag. **Status:** Kapasitet, modelltilgang og påfyllsvilkår godkjent 2. desember. Kjøps-/refusjonsvilkår fullføres med betalingskoblingen.
 
-2. desember er kapasitetsforslaget samlet i én kilde og abonnementssiden viser det som et tydelig forslag: gratis én kapasitetsramme/Sonnet, betalt åtte rammer/Sonnet og Opus til bekreftet 314 kr eks. mva., og foreslått påfyll 49 kr eks. mva. for én ramme uten utløp. Internt tilsvarer rammene henholdsvis 1, 8 og 1 USD modellkostnad. Kjøp er fortsatt stengt. Forslaget og faktisk juridisk ansvarlig/Anthropic-grense er lagt frem for Simen; ingen bekreftelse er lagt til uten svar. Gratisrammen er kontrollert mot reservasjon av søk og dokumenthenting, og verktøygrensene tilpasses nå ledig kapasitet før leverandørstart. Ingen produksjonskvote er aktivert.
+2. desember har Simen godkjent forslaget og bedt om flere rammer i samme kjøp. Vilkårene er samlet i én kilde og abonnementssiden viser gratis én kapasitetsramme/Sonnet, betalt åtte rammer/Sonnet og Opus til 314 kr eks. mva., og påfyll 49 kr eks. mva. per ramme uten utløp. Antallsvalg 1–100 viser totalpris; serveren beregner pris og kapasitet fra antallet. Kjøp er fortsatt stengt. Fjord Insight AS, org.nr. 938 411 247, er bekreftet som juridisk tilbyder. Anthropic-grensen er ikke satt; driftsbudsjett avklares før aktivering. Ingen produksjonskvote er aktivert av tilbudsdefinisjonen.
 
 - [x] Registrer pris, faktureringsperiode og valuta: 314 NOK eks. mva. per måned, bekreftet 26. november. Avgiftsvisning verifiseres i kjøpsflyten.
-- [ ] Definer kvoteperiode, inkludert kapasitet, modellvekting og funksjonstilgang per nivå.
-- [ ] Avklar om ekstra kapasitet selges ved lansering, og hvilke saldo-/utløpsvilkår som gjelder.
+- [x] Definer kvoteperiode, inkludert kapasitet, modellvekting og funksjonstilgang per nivå.
+- [x] Avklar om ekstra kapasitet selges ved lansering, og hvilke saldo-/utløpsvilkår som gjelder.
 - [ ] Definer virkningen av oppgradering, oppsigelse, mislykket betaling og eventuell refusjon på tilgang og saldo.
 
 ### SVEN-L03 Kundekontoer og tilgangsskille
@@ -126,10 +126,10 @@ Bevis og begrensninger: [forbruk, perioder, prisforslag og kontroller](sven-kvot
 
 ### SVEN-L06 Betaling og abonnement
 
-**Frist:** Etter øvrig produktarbeid og før SVEN-L12 den 9. desember. **Avhengigheter:** SVEN-L02, SVEN-L03 og SVEN-L05. **Status:** Abonnementssiden er implementert og lokalt kontrollert 1. desember. Betalingskoblingen tas fortsatt til slutt etter Simens prioritering. Månedlig pris og krav om påfyll er bekreftet; inkludert kapasitet, modelltilgang og påfyllsvilkår må fastsettes før kjøp åpner. Checkout, produktpris og betalingswebhook er ikke opprettet.
+**Frist:** Etter øvrig produktarbeid og før SVEN-L12 den 9. desember. **Avhengigheter:** SVEN-L02, SVEN-L03 og SVEN-L05. **Status:** Abonnementssiden er implementert og lokalt kontrollert 1. desember. Betalingskoblingen tas fortsatt til slutt etter Simens prioritering. Månedlig pris, kapasitet, modelltilgang og påfyllsvilkår er bekreftet 2. desember; antallsvalg og serverberegning er klargjort før kjøp åpner. Checkout, produktpris og betalingswebhook er ikke opprettet.
 
 - [x] Abonnementssiden sammenligner gratis og betalt versjon og viser 314 NOK eks. mva. per måned. Innloggede kunder ser faktisk tilgang, modeller, forbruk, reservasjoner, ekstrasaldo og periode fra serveren. Kjøp og administrasjon er tydelig utilgjengelig frem til betalingskoblingen er klar.
-- [ ] Legg inn fastsatt inkludert kapasitet, modelltilgang og påfyllsvilkår. Siden oppgir nå at disse fastsettes før kjøp åpner; forslagene er ikke produktløfter.
+- [x] Legg inn fastsatt inkludert kapasitet, modelltilgang og påfyllsvilkår, med antallsvalg og serverberegnet pris/kapasitet for flere rammer. Kjøp venter fortsatt på betalingskoblingen.
 - [ ] En gratiskonto kan kjøpe abonnement og få riktig tilgang etter en bekreftet hendelse fra betalingsleverandøren.
 - [ ] Signaturkontroll og idempotent behandling dekker duplikate, forsinkede og omordnede betalingshendelser.
 - [ ] Oppsigelse, fornyelse og betalingsfeil gir riktig tilgang og kapasitetsperiode.
@@ -178,9 +178,9 @@ Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspa
 - [x] Administrator kan bruke jobb-ID og databasebasert nødstopp, med passordbekreftelse og revisjonslogg. Egen kostnadssperre og uavklarte reservasjoner overlever gjenåpning.
 - [x] Lokal tilbakeføringsøvelse mellom to samlede pakker bevarer innhold, originalfil, saldo og uavklart forbruk. Gammel kode prøves med sin egen modellaktivering av; arbeideren svarer 503 uten kvittering. Faktisk beredskapsdeployment og produksjonskontroll gjenstår ved utrulling.
 
-Privat Blob-mål er opprettet og prøvd mot den faktiske tjenesten med syntetisk kopi, kontrollert utløp, nektet anonym tilgang og isolert gjenoppretting. Daglig cron, tilbakelesing, konto-/kvotegjenoppretting, retensjon og gjenoppretting med fersk slettelogg er implementert. Før LIVE må juridisk tilbyder/behandlingsansvarlig, databehandler-/overføringsgrunnlag og Anthropic-arbeidsområdets uavhengige harde grense bekreftes. Betalingsvilkår fullføres sammen med betaling til slutt. Første produksjonskopi og faktisk driftsaktivering skal kontrolleres på godkjent leveranse.
+Privat Blob-mål er opprettet og prøvd mot den faktiske tjenesten med syntetisk kopi, kontrollert utløp, nektet anonym tilgang og isolert gjenoppretting. Daglig cron, tilbakelesing, konto-/kvotegjenoppretting, retensjon og gjenoppretting med fersk slettelogg er implementert. Juridisk tilbyder/behandlingsansvarlig er Fjord Insight AS, org.nr. 938 411 247, bekreftet 2. desember. Standardavtaler og overføringsbestemmelser er dokumentert. Anthropic-arbeidsområdets uavhengige harde grense er ikke satt og må konfigureres før LIVE. Betalingsvilkår fullføres sammen med betaling til slutt. Første produksjonskopi og faktisk driftsaktivering skal kontrolleres på godkjent leveranse.
 
-2. desember er [leverandørgrunnlag og faktisk produksjonsstatus](sven-leverandorer.md) dokumentert. Standard-DPA-ene inngår i tjenestevilkårene; det er ikke lagt inn krav om en ekstra generell signeringsrunde. Juridisk avtalepart og faktisk leverandørgrense avventer kontoeier. Produksjonens gamle `/api/health` svarer 200, mens de nye Sven-driftsrutene fortsatt svarer 404. Derfor er første produksjonskopi og ny alarmkjede fortsatt utrullingskontroller, ikke ferdigmeldt drift.
+2. desember er [leverandørgrunnlag og faktisk produksjonsstatus](sven-leverandorer.md) dokumentert. Standard-DPA-ene inngår i tjenestevilkårene; det er ikke lagt inn krav om en ekstra generell signeringsrunde. Juridisk tilbyder er bekreftet av kontoeier. Faktisk leverandørgrense er ikke satt. Produksjonens gamle `/api/health` svarer 200, mens de nye Sven-driftsrutene fortsatt svarer 404. Derfor er første produksjonskopi og ny alarmkjede fortsatt utrullingskontroller, ikke ferdigmeldt drift.
 
 **Presisering om testmiljø:** Et bestemt GitHub Preview-miljø, en Development-nøkkel eller en bestemt isolert database er ikke selvstendige lanseringskrav. Den nødvendige kontrollen er en avgrenset, dokumentert full brukerreise med ekte modell, e-post, runtime og kø før lansering. Oppsettet over er ett mulig gjennomføringsløp og kan forenkles uten å fjerne selve kontrollen.
 

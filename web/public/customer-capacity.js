@@ -5,7 +5,17 @@ window.FellestallCapacity=(api,{request})=>{
   const offer=window.FellestallOffer;
   const price=value=>new Intl.NumberFormat('nb-NO',{maximumFractionDigits:2}).format(value);
   const modelLabel=id=>({'claude-sonnet-5-5':'Claude Sonnet 5.5','claude-opus-5-5':'Claude Opus 5.5'}[id]||id);
-  let checking,lastRead=0;
+  let checking,lastRead=0,topupQuantity=1;
+  function topupTotal(quantity) {
+    return `${quantity} ${quantity===1?'ramme':'rammer'} · ${price(quantity*offer.topup.priceExVat)} kr eks. mva. totalt`;
+  }
+  function updateTopupQuantity(input) {
+    const quantity=Number(input.value),valid=Number.isSafeInteger(quantity)&&quantity>=offer.topup.minQuantity&&quantity<=offer.topup.maxQuantity;
+    input.setAttribute('aria-invalid',String(!valid));
+    const total=document.getElementById('subscription-topup-total');
+    if(valid)topupQuantity=quantity;
+    if(total)total.textContent=valid?topupTotal(quantity):`Velg et helt antall mellom ${offer.topup.minQuantity} og ${offer.topup.maxQuantity} rammer.`;
+  }
   const previousFetch=api.fetch;
   api.fetch=async(...args)=>{
     const response=await previousFetch(...args);
@@ -125,8 +135,12 @@ window.FellestallCapacity=(api,{request})=>{
         <p class="note subscription-terms">${offer?.confirmed?'Ubrukt inkludert kapasitet overføres ikke til neste periode.':'Endelig kapasitet, modelltilgang og påfyllsvilkår fastsettes før kjøp åpner.'} En analyse kan bruke ulik kapasitet avhengig av modell, vedlegg, kildearbeid og svarlengde. Opus bruker normalt kapasiteten raskere enn Sonnet. Et bestemt antall analyser er ikke garantert.</p>
       </section>
       ${offer?`<section class="block" aria-labelledby="subscription-topup-title"><h2 id="subscription-topup-title">Ekstra kapasitet</h2>
-        <p class="subscription-price">${price(offer.topup.priceExVat)} kr <span>eks. mva. per påfyll</span></p>
-        <p>Hvert påfyll gir ${offer.topup.capacityMultiple===1?'like stor kapasitet som én gratis månedsramme':price(offer.topup.capacityMultiple)+' gratis månedsrammer'}. Den ekstra saldoen har ikke utløpsdato og beholdes hvis du går tilbake til gratisversjonen. Modelltilgangen følger gjeldende kontotype.</p>
+        <p class="subscription-price">${price(offer.topup.priceExVat)} kr <span>eks. mva. per ramme</span></p>
+        <p>Én ramme gir ${offer.topup.capacityMultiple===1?'like stor kapasitet som én gratis månedsramme':price(offer.topup.capacityMultiple)+' gratis månedsrammer'}. Den ekstra saldoen har ikke utløpsdato og beholdes hvis du går tilbake til gratisversjonen. Modelltilgangen følger gjeldende kontotype.</p>
+        <p id="subscription-topup-total" role="status" aria-live="polite">${topupTotal(topupQuantity)}</p>
+        <label class="field" for="subscription-topup-quantity">Antall rammer<input id="subscription-topup-quantity" data-customer-topup-quantity type="number" inputmode="numeric" min="${offer.topup.minQuantity}" max="${offer.topup.maxQuantity}" step="1" value="${topupQuantity}" aria-describedby="subscription-topup-help subscription-topup-total"></label>
+        <p id="subscription-topup-help" class="note">Velg ${offer.topup.minQuantity}–${offer.topup.maxQuantity} rammer i samme kjøp.</p>
+        <button type="button" class="btn" disabled aria-describedby="subscription-sales-status">Kjøp ekstra kapasitet</button>
         <p class="note">Inkludert kapasitet brukes før ekstra kapasitet. Du ser brukt, reservert og tilgjengelig kapasitet i måleren. Saldoen tilhører kontoen og fjernes ved kontosletting. Kjøps- og refusjonsvilkår kommer før betaling åpner.</p></section>`:''}
       <section class="block" aria-labelledby="subscription-included-title">
         <h2 id="subscription-included-title">Med Fellestall-konto</h2>
@@ -135,7 +149,7 @@ window.FellestallCapacity=(api,{request})=>{
       <section class="subscription-account block" aria-labelledby="subscription-manage-title">
         <h2 id="subscription-manage-title">Administrer abonnementet</h2>
         <p id="subscription-sales-status">Kjøp og abonnementsadministrasjon er ikke åpnet ennå.</p>
-        <div class="actions"><button type="button" class="btn" disabled aria-describedby="subscription-sales-status">Kjøp ekstra kapasitet</button>
+        <div class="actions">${offer?'':'<button type="button" class="btn" disabled aria-describedby="subscription-sales-status">Kjøp ekstra kapasitet</button>'}
           <button type="button" class="btn" disabled aria-describedby="subscription-sales-status">Administrer abonnement</button></div>
         <p class="note">Kvitteringer, fornyelse og oppsigelse blir tilgjengelig sammen med abonnementskjøp. Gjeldende tilgang vises under Din konto.</p>
       </section>
@@ -144,6 +158,9 @@ window.FellestallCapacity=(api,{request})=>{
   document.addEventListener('click',event=>{
     if(event.target.closest('[data-customer-usage-refresh]'))void api.refreshUsage({force:true});
     if(event.target.closest('[data-customer-subscription-link]'))sheet.close();
+  });
+  document.addEventListener('input',event=>{
+    if(offer&&event.target.matches('[data-customer-topup-quantity]'))updateTopupQuantity(event.target);
   });
   api.capacitySheet=async()=>{
     await api.refreshUsage({force:true});const usage=api.usage||{};
@@ -155,7 +172,7 @@ window.FellestallCapacity=(api,{request})=>{
       <p class="note">Betalt abonnement: 314 kr eks. mva. per måned. Betaling er ennå ikke koblet til denne forhåndsvisningen.</p>
       <a class="textlink" href="#innstillinger/abonnement" data-customer-subscription-link>Se abonnement og kapasitet</a>`);
   };
-  api.billingUnavailable=()=>openSheet('Ekstra kapasitet','<p>Betalingskoblingen er ikke klar i denne forhåndsvisningen. Du kan kjøpe ekstra kapasitet når den er aktivert.</p><p>Ingen kapasitet er lagt til, og ingen betaling er startet.</p>');
+  api.billingUnavailable=()=>openSheet('Ekstra kapasitet','<p>Betaling er ikke åpnet ennå. På abonnementssiden kan du velge antall rammer og se totalprisen.</p><a class="btn" href="#innstillinger/abonnement" data-customer-subscription-link>Velg antall rammer</a><p>Ingen kapasitet er lagt til, og ingen betaling er startet.</p>');
   window.addEventListener('focus',()=>api.refreshUsage({force:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void api.refreshUsage({force:true})});
   setInterval(()=>{if(!document.hidden)void api.refreshUsage({force:true})},15000);

@@ -1,6 +1,6 @@
 # Leverandører og driftskontroll før lansering
 
-Kontrollert **2. desember 2026**. Dette dokumenterer standardavtaler, faktisk oppsett og kontrollgrenser for punkt 4 i lanseringsarbeidet. Det er ikke en bekreftelse av et ukjent selskapsnavn eller av innstillinger vi ikke har tilgang til.
+Kontrollert **2. desember 2026**. Dette dokumenterer standardavtaler, faktisk oppsett og kontrollgrenser for punkt 4 i lanseringsarbeidet. Simen har bekreftet at tilbyder og behandlingsansvarlig er **Fjord Insight AS, organisasjonsnummer 938 411 247**. Dette er lagt inn i vilkår og personvern. Innstillinger vi ikke har tilgang til blir ikke registrert som verifisert.
 
 ## Avtalegrunnlag
 
@@ -22,7 +22,7 @@ Formålet er å levere kontoen og den analysen kunden ber om. Selve kundeinnhold
 
 Til Anthropic sendes relevant innhold når oppdraget krever det. Politiske profilfelt legges ikke automatisk til modellkall. Kundepost inneholder bare adresse og nødvendig lenke. Driftsprober har fast offentlig svarformat; privat jobboppslag krever administrator. Dataminimering, separate kundesesjoner, eierskapskontroll, begrensede logger, slettelogg og utløpende backup inngår i tiltakene.
 
-SCC og standardvilkår er dokumentert ovenfor. Et faktisk leverandørbytte, nye behandlingstyper, annen region eller en særavtale krever ny vurdering. Vi lover ikke generell EØS-behandling, nulloppbevaring eller at sletting hos Fellestall trekker tilbake et allerede sendt modellkall. Juridisk avtalepart og databasekontoens faktiske innstillinger gjenstår å bekrefte.
+SCC og standardvilkår er dokumentert ovenfor. Et faktisk leverandørbytte, nye behandlingstyper, annen region eller en særavtale krever ny vurdering. Vi lover ikke generell EØS-behandling, nulloppbevaring eller at sletting hos Fellestall trekker tilbake et allerede sendt modellkall. Juridisk tilbyder er bekreftet. Databasekontoens faktiske innstillinger og eventuelle avvik i leverandørkontoenes avtalegrunnlag kontrolleres før utrulling.
 
 ## Faktisk produksjonsstatus
 
@@ -34,8 +34,8 @@ Prosjektet har en Sensitive `FELLESTALL_SVEN_BACKUP_BLOB_TOKEN` bare for Product
 
 ## Det som må bekreftes av kontoeier
 
-1. Juridisk navn, organisasjonsnummer og eventuell annen kontaktadresse. Navnet settes i begge offentlige tekster. Vercel-teamnavnet «Fjord Insight» brukes ikke som bevis for juridisk identitet.
-2. Hvilket Anthropic-arbeidsområde Sven-nøkkelen tilhører og den faktiske månedlige utgiftsgrensen. [Spend limits](https://platform.claude.com/settings/spend-limits) → velg arbeidsområdet → Monthly spend limit. Et e-postvarsel er ikke en utgiftsgrense. En vanlig Developer-nøkkel gir ikke administrativ tilgang til dette.
+1. **Bekreftet 2. desember:** Fjord Insight AS, organisasjonsnummer 938 411 247. Kontakt er fortsatt `info@fjordinsight.com`.
+2. **Ikke satt, bekreftet av Simen 2. desember:** Anthropic-arbeidsområdets månedsgrense. Driftsbudsjett er lagt frem for avklaring (foreslått 250 USD hos Anthropic og 200 USD i appen). Grensen må settes i [Spend limits](https://platform.claude.com/settings/spend-limits) for arbeidsområdet som Sven-nøkkelen tilhører. Et e-postvarsel er ikke en utgiftsgrense. Dagens Vercel-tilkobling gir ikke endringstilgang i Anthropic Console, og en vanlig Developer-nøkkel gir ikke administrativ tilgang.
 3. Databaseprosjektets region/gjenopprettingsvindu og at leverandørkontoene brukes av riktig avtalepart. Det er ikke nødvendig å sende nøkler eller laste opp standard-DPA-er til chatten.
 
 Appens globale grense settes uttrykkelig når driftsbudsjettet er bestemt, med margin til leverandørgrensen og hensyn til annen bruk i samme konto. Ingen kostnadsgrense er funnet på eller hevet her. [Arbeidsområdedokumentasjonen](https://platform.claude.com/docs/en/manage-claude/workspaces) beskriver at organisasjonens grense også gjelder og enkelte unntak for annen bruk av standardarbeidsområdet. Sven bruker Messages API; bekreft hvilket arbeidsområde nøkkelen faktisk er knyttet til.
@@ -50,4 +50,4 @@ Den [eksisterende driftsrutinen](sven-drift.md) er gjennomføringsgrunnlaget. Ko
 - Checkly har riktig mottaker og hyppig kontroll. Alarmens mottak/kvittering prøves kontrollert av operatøren; ingen testmelding er sendt til andre i denne arbeidsøkten.
 - Beredskapsdeploymenten har modellkjøring stengt, og privat innhold/kvoter bevares ved tilbakeføring. Modellen åpnes først etter kontroll av hele brukerreisen.
 
-Standardavtalenes ordlyd er undersøkt. Kontoavtalepart, leverandørgrense, første faktiske kundebackup og reell alarmlevering er ikke erstattet av en avkryssing i dette dokumentet.
+Standardavtalenes ordlyd er undersøkt og juridisk tilbyder er oppgitt av kontoeier. Leverandørgrense, første faktiske kundebackup og reell alarmlevering er fortsatt faktiske driftskontroller, ikke en avkryssing i dette dokumentet.
