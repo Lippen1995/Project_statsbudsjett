@@ -2,6 +2,7 @@ import { cp, readFile, writeFile, mkdir, readdir } from 'node:fs/promises'
 import { resolve, relative } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { publicOffering } from '../../server/customer/offering.mjs'
 
 export const mobileBaseline='55bfa030951d4736a0c06e50eb62e35a387f7640'
 function replaceOnce(source,old,replacement) {
@@ -28,10 +29,11 @@ export async function prepareCustomerMobile(sourceArg,outputArg) {
   }
   let html=await readFile(resolve(output,'index.html'),'utf8')
   html=replaceOnce(html,'<head>','<head>\n<meta name="sven-live" content="true">\n<meta name="fellestall-customer-auth" content="true">\n<meta name="referrer" content="no-referrer">')
-  html=replaceOnce(html,'<script defer src="./mobile.js"></script>','<script defer src="./customer-storage.js"></script>\n<script defer src="./customer-capacity.js"></script>\n<script defer src="./customer-share.js"></script>\n<script defer src="./customer-auth.js"></script>')
+  html=replaceOnce(html,'<script defer src="./mobile.js"></script>','<script defer src="./customer-storage.js"></script>\n<script defer src="./customer-offer.js"></script>\n<script defer src="./customer-capacity.js"></script>\n<script defer src="./customer-share.js"></script>\n<script defer src="./customer-auth.js"></script>')
   // Styles for the account's subscription page travel with the pinned client.
   html=replaceOnce(html,'</head>','<link rel="stylesheet" href="./customer-subscription.css">\n</head>')
   await writeFile(resolve(output,'index.html'),html)
+  await writeFile(resolve(output,'customer-offer.js'),'window.FellestallOffer='+JSON.stringify(publicOffering())+';\n')
   await cp(new URL('../../web/public/customer-subscription.css',import.meta.url),resolve(output,'customer-subscription.css'))
   await cp(new URL('../../web/public/customer-auth.js',import.meta.url),resolve(output,'customer-auth.js'))
   await cp(new URL('../../web/public/customer-storage.js',import.meta.url),resolve(output,'customer-storage.js'))

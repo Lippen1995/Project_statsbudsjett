@@ -29,6 +29,9 @@ try {
   assert.equal(await subscription().getByRole('link',{name:'Logg inn',exact:true}).count(),1)
   assert.equal(await subscription().locator('[data-customer-plan-mark]:visible').count(),0)
   assert.equal(await subscription().getByRole('button',{name:'Kjøp åpner snart'}).isDisabled(),true)
+  assert.match(await subscription().textContent(),/8 ganger gratisnivåets kapasitetsramme/)
+  assert.match(await subscription().textContent(),/49 kr eks\. mva\. per påfyll/)
+  assert.match(await subscription().textContent(),/har ikke utløpsdato/)
   await subscription().getByRole('link',{name:'Opprett gratiskonto'}).click()
   await page.waitForURL('**/#konto/registrer')
   const email='abonnement-'+Date.now()+'@example.test',password='Et langt abonnementspassord 123!'

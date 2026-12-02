@@ -71,20 +71,32 @@ export function reservationQuote(model,params,config,available) {
   // server tools. Their prompt overhead and later input are estimates;
   // an unexpected overrun is recorded in full and trips the global breaker.
   if(!Number.isSafeInteger(params.meterInputTokens)||params.meterInputTokens<0)throw customerError('Forbruket kunne ikke beregnes før oppstart.',503)
-  let toolTurns=0,searches=0
-  for(const tool of params.tools??[]) {
+  const tools=(params.tools??[]).map(tool=>({...tool}))
+  for(const tool of tools) {
     if(!['web_search_20250305','web_fetch_20250910'].includes(tool.type)||!Number.isSafeInteger(tool.max_uses)||tool.max_uses<1||tool.max_uses>12)throw customerError('Verktøyet mangler en kontrollerbar forbruksgrense.',503)
-    toolTurns+=tool.max_uses
-    if(tool.type==='web_search_20250305')searches+=tool.max_uses
   }
-  const base=Math.ceil(params.meterInputTokens*1.1)+1024+(params.tools?.length??0)*2048
+  const base=Math.ceil(params.meterInputTokens*1.1)+1024+tools.length*2048
   if(base>prices.context)throw customerError('Grunnlaget er for stort for modellen.',413)
-  const inputTokens=(base+toolTurns*config.toolInputReserveTokens)*(toolTurns+1)
-  const fixed=inputTokens*Math.max(prices.input,prices.cacheWrite)+searches*prices.searches
+  const bounds=()=>{
+    const turns=tools.reduce((sum,tool)=>sum+tool.max_uses,0)
+    const searches=tools.filter(tool=>tool.type==='web_search_20250305').reduce((sum,tool)=>sum+tool.max_uses,0)
+    const inputTokens=(base+turns*config.toolInputReserveTokens)*(turns+1)
+    return {inputTokens,searches,fixed:inputTokens*Math.max(prices.input,prices.cacheWrite)+searches*prices.searches}
+  }
+  // Requested tool counts are upper bounds. Preserve at least one use of each
+  // selected tool and reduce the largest bound until minimum output also fits.
+  // The exact approved limits are passed to the provider at execution.
+  let quote=bounds()
+  while(quote.fixed+config.minOutputTokens*prices.output>available) {
+    const largest=tools.reduce((best,tool)=>tool.max_uses>1&&(!best||tool.max_uses>best.max_uses)?tool:best,null)
+    if(!largest)break
+    largest.max_uses--;quote=bounds()
+  }
+  const {inputTokens,searches,fixed}=quote
   const maxTokens=Math.min(params.maxTokens??config.maxOutputTokens,config.maxOutputTokens,prices.maxOutput,
     Math.floor(Math.max(0,available-fixed)/prices.output))
   if(maxTokens<config.minOutputTokens)throw customerError('Du har for lite ledig kapasitet til neste analysetrinn. Reservert kapasitet blir frigitt når forbruket er avklart.',402)
-  return {reservedNano:safeAmount(fixed+maxTokens*prices.output),maxTokens,inputBound:inputTokens,searchBound:searches}
+  return {reservedNano:safeAmount(fixed+maxTokens*prices.output),maxTokens,inputBound:inputTokens,searchBound:searches,...(tools.length?{tools}:{})}
 }
 
 export const operationKey=(owner,request,phase)=>createHash('sha256').update(`sven-meter-v1:${owner}:${request}:${phase}`).digest('hex')

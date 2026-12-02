@@ -92,7 +92,8 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
       let quote
       try {quote=reservationQuote(model,params,config,Math.min(available,globalFree))}
       catch(error){if(globalFree<available&&error.status===402)throw customerError('Sven har nådd den samlede kapasitetsgrensen. Prøv igjen senere.',503);throw error}
-      const funding={period:ownerPeriod.key,included:Math.min(includedFree,quote.reservedNano),credits:[]}
+      const funding={period:ownerPeriod.key,included:Math.min(includedFree,quote.reservedNano),credits:[],
+        ...(quote.tools?{toolLimits:quote.tools.map(({type,max_uses})=>({type,max_uses}))}:{})}
       let rest=quote.reservedNano-funding.included
       for(const credit of credits) {
         const take=Math.min(rest,Math.max(0,amount(credit.amount)-amount(credit.spent)-amount(credit.held)))
@@ -104,7 +105,7 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
       await db('UPDATE ft_customer_quota_global SET held=held+$2 WHERE period=$1',[period.key,quote.reservedNano])
       await db(`INSERT INTO ft_customer_meter(id,owner_id,owner_hash,period,request_id,phase,model,digest,price_version,state,reserved,funding,rates)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'reserved',$10,$11,$12)`,[id,userId,ownerHash(userId),period.key,requestId,phase,model,digest,priceVersion,quote.reservedNano,JSON.stringify(funding),JSON.stringify(modelPrices[model])])
-      return {id,model,maxTokens:quote.maxTokens,reservedNano:quote.reservedNano,period:period.key}
+      return {id,model,maxTokens:quote.maxTokens,reservedNano:quote.reservedNano,period:period.key,...(quote.tools?{tools:quote.tools}:{})}
     })
   }
   async function record(ticket,measurement,{complete=true,rejected=false}={}) {
@@ -172,7 +173,7 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
     let recorded=false,finalized=false
     const measured=async usage=>{const result=await record(ticket,usage,{complete:usage.complete!==false});recorded=true;finalized=['settled','rejected'].includes(result.state)}
     try {
-      const result=await work({...params,maxTokens:ticket.maxTokens},measured)
+      const result=await work({...params,maxTokens:ticket.maxTokens,...(ticket.tools?{tools:ticket.tools}:{})},measured)
       if(!recorded){const receipt=await record(ticket,result?.usage?{...result.usage,...(result.id?{requestId:result.id}:{}),...(result.model?{model:result.model}:{})}:null,{complete:true});finalized=receipt.state==='settled'}
       return result
     }catch(error){

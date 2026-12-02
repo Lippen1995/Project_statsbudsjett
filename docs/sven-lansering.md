@@ -82,6 +82,8 @@ Bevis: [klientgrunnlag, funksjonsinventar og kontroller](sven-mobilinventar.md).
 
 **Frist:** Før SVEN-L05 og SVEN-L06 ferdigstilles 1. desember. **Avhengigheter:** Simens produktvalg og målt kostnadsgrunnlag. **Status:** Åpen.
 
+2. desember er kapasitetsforslaget samlet i én kilde og abonnementssiden viser det som et tydelig forslag: gratis én kapasitetsramme/Sonnet, betalt åtte rammer/Sonnet og Opus til bekreftet 314 kr eks. mva., og foreslått påfyll 49 kr eks. mva. for én ramme uten utløp. Internt tilsvarer rammene henholdsvis 1, 8 og 1 USD modellkostnad. Kjøp er fortsatt stengt. Forslaget og faktisk juridisk ansvarlig/Anthropic-grense er lagt frem for Simen; ingen bekreftelse er lagt til uten svar. Gratisrammen er kontrollert mot reservasjon av søk og dokumenthenting, og verktøygrensene tilpasses nå ledig kapasitet før leverandørstart. Ingen produksjonskvote er aktivert.
+
 - [x] Registrer pris, faktureringsperiode og valuta: 314 NOK eks. mva. per måned, bekreftet 26. november. Avgiftsvisning verifiseres i kjøpsflyten.
 - [ ] Definer kvoteperiode, inkludert kapasitet, modellvekting og funksjonstilgang per nivå.
 - [ ] Avklar om ekstra kapasitet selges ved lansering, og hvilke saldo-/utløpsvilkår som gjelder.
@@ -177,6 +179,8 @@ Bevis, kommandoer og begrensninger: [samlet produksjonspakke](sven-produksjonspa
 - [x] Lokal tilbakeføringsøvelse mellom to samlede pakker bevarer innhold, originalfil, saldo og uavklart forbruk. Gammel kode prøves med sin egen modellaktivering av; arbeideren svarer 503 uten kvittering. Faktisk beredskapsdeployment og produksjonskontroll gjenstår ved utrulling.
 
 Privat Blob-mål er opprettet og prøvd mot den faktiske tjenesten med syntetisk kopi, kontrollert utløp, nektet anonym tilgang og isolert gjenoppretting. Daglig cron, tilbakelesing, konto-/kvotegjenoppretting, retensjon og gjenoppretting med fersk slettelogg er implementert. Før LIVE må juridisk tilbyder/behandlingsansvarlig, databehandler-/overføringsgrunnlag og Anthropic-arbeidsområdets uavhengige harde grense bekreftes. Betalingsvilkår fullføres sammen med betaling til slutt. Første produksjonskopi og faktisk driftsaktivering skal kontrolleres på godkjent leveranse.
+
+2. desember er [leverandørgrunnlag og faktisk produksjonsstatus](sven-leverandorer.md) dokumentert. Standard-DPA-ene inngår i tjenestevilkårene; det er ikke lagt inn krav om en ekstra generell signeringsrunde. Juridisk avtalepart og faktisk leverandørgrense avventer kontoeier. Produksjonens gamle `/api/health` svarer 200, mens de nye Sven-driftsrutene fortsatt svarer 404. Derfor er første produksjonskopi og ny alarmkjede fortsatt utrullingskontroller, ikke ferdigmeldt drift.
 
 **Presisering om testmiljø:** Et bestemt GitHub Preview-miljø, en Development-nøkkel eller en bestemt isolert database er ikke selvstendige lanseringskrav. Den nødvendige kontrollen er en avgrenset, dokumentert full brukerreise med ekte modell, e-post, runtime og kø før lansering. Oppsettet over er ett mulig gjennomføringsløp og kan forenkles uten å fjerne selve kontrollen.
 

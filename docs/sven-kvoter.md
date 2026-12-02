@@ -8,6 +8,8 @@ Simen bekreftet 26. november 2026 **314 NOK eks. mva. per måned** og at ekstra 
 
 Følgende er et **konkret forslag, ikke aktivert konfigurasjon**:
 
+Forslaget er nå samlet i `server/customer/offering.mjs`, med `approval: null` frem til Simens avklaring. Mobilklargjøringen lager abonnementssidens pris-/kapasitetsopplysninger fra denne kilden. Forslaget vises tydelig som planlagt tilbud, med kjøp stengt. Det oppretter ingen kunde-, kreditt- eller betalingsrettighet. `node scripts/customer/offer.mjs show` viser hele forslaget. Generering av en aktiveringskonfigurasjon krever bekreftede vilkår og en eksplisitt global appgrense; `--draft` er bare for lokal gjennomgang. Ingen Vercel-verdi endres av verktøyet.
+
 | Tilgang | Kundepris | Foreslått vektet kapasitet | Modeller og periode |
 | --- | --- | --- | --- |
 | Gratis | 0 kr | API-kost tilsvarende 1 USD per måned | Sonnet; kalenderperioder i Europe/Oslo |
@@ -17,6 +19,8 @@ Følgende er et **konkret forslag, ikke aktivert konfigurasjon**:
 Dette er interne kostnadsbudsjetter. Kunden ser prosent, reservasjoner og neste periode, uten å måtte regne tokens eller dollar. Beløpene er ikke et løfte om et bestemt antall analyser. En oppgradering starter en betalt kapasitetsperiode uten å slette historikk. En avsluttet betalt periode går tilbake til gratis modelltilgang. Eventuell gyldig ekstrasaldo kan beholdes uten at den alene gir tilgang til betalingsmodellene.
 
 Som **regneeksempel**, ikke målt gjennomsnitt: 10 000 ordinære inputtokens, 2 000 outputtokens, 100 000 cachelesinger, 2 000 femminutters cacheskrivinger og to søk koster 0,075 USD med Sonnet eller 0,13 USD med Opus etter prislisten nedenfor. Et budsjett på 8 USD rommer omtrent 106 slike Sonnet-eksempler. En faktisk analyse kan ha flere modelltrinn og et helt annet forbruk. Reelle pilottall og valuta-/driftskostnader skal kontrolleres før kapasiteten aktiveres.
+
+Det globale driftsbudsjettet må også dimensjoneres. Dersom alle bruker hele den foreslåtte rammen, krever 25 gratis og 5 betalende kontoer 65 USD, 50 gratis og 10 betalende 130 USD, og 100 gratis og 25 betalende 300 USD per måned, før påfyll og annen bruk. Dette er kapasitetsbudsjetter, ikke målt forbruk. En leverandørgrense velges derfor uttrykkelig; den utledes ikke fra abonnementsprisen. Ved en illustrativ valutakurs på 11 NOK/USD koster en brukt betalt ramme 88 NOK og et brukt påfyll 11 NOK før øvrig drift/betalingskostnader. Dette er et scenario, ikke en kontrollert dagskurs eller en fortjenestegaranti.
 
 ## Prisgrunnlag
 
@@ -39,6 +43,8 @@ Den endelige `max_tokens`-grensen tilpasses ledig kapasitet før forespørselen 
 
 Et uventet faktisk forbruk over reservasjonen registreres i sin helhet; det kuttes ikke til kundens grense. Den globale sperren stanser deretter nye analyser for operatørkontroll. En bekreftet måling med samme leverandør-ID belastes ikke to ganger. En HTTP-avvisning før arbeid starter gir ingen modellbelastning.
 
+Kontrollert 2. desember: det opprinnelige forslaget kunne reservere mer for et mulig søke-/hentetrinn enn gratisrammen tillot. Reservasjonen tilpasser nå de største verktøygrensene til faktisk ledig kapasitet, med minst én bruk av hvert valgt verktøy. De godkjente grensene sendes til leverandøren og registreres sammen med reservasjonen. Inputreserven, avregningen, uavklart forbruk og den globale sperren beholdes. Hvis selv minste kildearbeid og svar ikke får plass, stanses kallet før leverandørstart. Dette er kontrollert uten fakturerbare kall, og er ikke en live kalibrering av analysepris eller kvalitet.
+
 Før lansering må også en uavhengig, faktisk kostnadsgrense settes og kontrolleres på Anthropic-workspacet. Appens globale grense hindrer nye reservasjoner; den kan ikke garantere fakturabeløpet for et allerede påbegynt eksternt modellkall. Denne driftskontrollen og live kalibrering av verktøyreserven gjenstår i SVEN-L09/SVEN-L10.
 
 ## Avbrudd, kvotestopp og gjenopptak
@@ -59,7 +65,7 @@ Ekstrakreditt er separate saldoer med unik serverkilde, beløp, start og valgfri
 
 Kontosletting fjerner personens kvotebøtter og ubrukt kreditt. Globalt kostnadsregnskap og modellmålinger beholdes med eier-ID satt til null. En nøkkelavledet eierhash, tilfeldige innsendings-ID-er, prisskjema og målinger inneholder ingen spørsmål eller filinnhold. Dette er pseudonymiserte regnskapsdata, og oppbevaringen må inngå i den faktiske personvern-/driftsbeskrivelsen i SVEN-L09.
 
-Innholdsbackup fra steg 3 gjenoppretter ikke regnskap, kreditter eller betalt tilgang. Den isolerte gjenopprettingen avviser et mål med eksisterende kvote-/regnskapsrader. Skjema 2-kopier er fortsatt lesbare etter oppgradering til skjema 3. Full databaseberedskap og betalings-/forbruksavstemming må bevare disse dataene separat; en innholdsimport skal ikke refundere målt bruk.
+Den automatiske driftskopien omfatter fra 1. desember også konto-, tilgangs-, kreditt- og forbruksgrunnlaget. `verify-recovery` prøver dette i en ny isolert base, med modellarbeid og globale kvoter stanset for avstemming. Den eldre `verify-restore`-modusen gir fortsatt testidentiteter uten å importere tilgang/regnskap. Begge avviser et brukt mål og krever fersk slettelogg. En gjenoppretting skal ikke refundere eller gjenta leverandørforbruk. Se [driftsrutinen](sven-drift.md).
 
 ## Konfigurasjon og mobilklient
 

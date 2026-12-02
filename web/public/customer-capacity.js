@@ -2,6 +2,9 @@
 window.FellestallCapacity=(api,{request})=>{
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const percent=new Intl.NumberFormat('nb-NO',{maximumFractionDigits:2});
+  const offer=window.FellestallOffer;
+  const price=value=>new Intl.NumberFormat('nb-NO',{maximumFractionDigits:2}).format(value);
+  const modelLabel=id=>({'claude-sonnet-5-5':'Claude Sonnet 5.5','claude-opus-5-5':'Claude Opus 5.5'}[id]||id);
   let checking,lastRead=0;
   const previousFetch=api.fetch;
   api.fetch=async(...args)=>{
@@ -104,22 +107,27 @@ window.FellestallCapacity=(api,{request})=>{
       </section>
       <section class="block" aria-labelledby="subscription-options-title">
         <h2 id="subscription-options-title">Gratis og betalt</h2>
+        ${offer&&!offer.confirmed?'<p class="subscription-message" role="status">Kapasitet og påfyll nedenfor er et forslag til lanseringstilbud. Månedsprisen på 314 kr eks. mva. er fastsatt. Kjøp er ikke åpnet.</p>':''}
         <div class="subscription-plans">
           <article class="subscription-option" aria-labelledby="subscription-free-title">
             <div class="subscription-option-head"><h3 id="subscription-free-title">Gratis</h3><span class="subscription-current" data-customer-plan-mark="free"${plan==='free'?'':' hidden'}>Din plan</span></div>
             <p class="subscription-price">0 kr</p><p>Kom i gang med Sven.</p>
-            <ul><li>Gratis tilgang til Sven</li><li>Begrenset kapasitet per måned</li></ul>
+            <ul><li>${offer?esc(offer.free.models.map(modelLabel).join(', ')):'Gratis tilgang til Sven'}</li><li>Ny kapasitetsramme hver kalendermåned</li></ul>
             ${api.user?'<a class="btn" href="#sven">Åpne Sven</a>':'<a class="btn primary" href="#konto/registrer">Opprett gratiskonto</a>'}
           </article>
           <article class="subscription-option subscription-option-paid" aria-labelledby="subscription-paid-title">
             <div class="subscription-option-head"><h3 id="subscription-paid-title">Betalt</h3><span class="subscription-current" data-customer-plan-mark="paid"${plan==='paid'?'':' hidden'}>Din plan</span></div>
-            <p class="subscription-price">314 kr <span>eks. mva. / måned</span></p><p>For deg som bruker Sven mer.</p>
-            <ul><li>Betalt tilgang til Sven</li><li>Kapasitet per abonnementsperiode</li></ul>
+            <p class="subscription-price">${price(offer?.paid.priceExVat??314)} kr <span>eks. mva. / måned</span></p><p>For deg som bruker Sven mer.</p>
+            <ul><li>${offer?esc(offer.paid.models.map(modelLabel).join(' og ')):'Betalt tilgang til Sven'}</li><li>${offer?price(offer.paid.capacityMultiple)+' ganger gratisnivåets kapasitetsramme':'Kapasitet'} per abonnementsperiode</li></ul>
             <button type="button" class="btn primary" disabled aria-describedby="subscription-sales-status">Kjøp åpner snart</button>
           </article>
         </div>
-        <p class="note subscription-terms">Inkludert kapasitet, modelltilgang og vilkår for ekstra kapasitet fastsettes før kjøp åpner.</p>
+        <p class="note subscription-terms">${offer?.confirmed?'Ubrukt inkludert kapasitet overføres ikke til neste periode.':'Endelig kapasitet, modelltilgang og påfyllsvilkår fastsettes før kjøp åpner.'} En analyse kan bruke ulik kapasitet avhengig av modell, vedlegg, kildearbeid og svarlengde. Opus bruker normalt kapasiteten raskere enn Sonnet. Et bestemt antall analyser er ikke garantert.</p>
       </section>
+      ${offer?`<section class="block" aria-labelledby="subscription-topup-title"><h2 id="subscription-topup-title">Ekstra kapasitet</h2>
+        <p class="subscription-price">${price(offer.topup.priceExVat)} kr <span>eks. mva. per påfyll</span></p>
+        <p>Hvert påfyll gir ${offer.topup.capacityMultiple===1?'like stor kapasitet som én gratis månedsramme':price(offer.topup.capacityMultiple)+' gratis månedsrammer'}. Den ekstra saldoen har ikke utløpsdato og beholdes hvis du går tilbake til gratisversjonen. Modelltilgangen følger gjeldende kontotype.</p>
+        <p class="note">Inkludert kapasitet brukes før ekstra kapasitet. Du ser brukt, reservert og tilgjengelig kapasitet i måleren. Saldoen tilhører kontoen og fjernes ved kontosletting. Kjøps- og refusjonsvilkår kommer før betaling åpner.</p></section>`:''}
       <section class="block" aria-labelledby="subscription-included-title">
         <h2 id="subscription-included-title">Med Fellestall-konto</h2>
         <ul class="subscription-included"><li>Sven-samtaler med kilder</li><li>Private samtaler og prosjekter</li><li>Lagret arbeid på tvers av enheter</li></ul>
