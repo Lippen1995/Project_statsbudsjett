@@ -397,8 +397,9 @@
     "id": "0719a1a3-dd01-41cd-bf79-6c4be0664588",
     "startedAt": "2026-12-02T08:03:13.891Z",
     "instructionCommit": "303c09fefcf135413a75758bfac8d490cb1846c9",
-    "state": "researching",
-    "note": "Kontrollerer kø og åpne gjennomganger",
-    "updatedAt": "2026-12-02T08:03:13.891Z"
+    "state": "waiting",
+    "note": "Fersk main og PR #86 kontrollert. Gjeldende head e2e64b13 venter på menneskelig gjennomgang. Ingen ubehandlede revisjonsønsker eller inline-kommentarer. prepare.mjs stoppet som forventet ved åpen gjennomgang. KDD-temaet beholdes i køen. Ingen ny tekst eller publisering i denne kjøringen.",
+    "updatedAt": "2026-12-02T08:05:13.033Z",
+    "finishedAt": "2026-12-02T08:05:13.033Z"
   }
 }
