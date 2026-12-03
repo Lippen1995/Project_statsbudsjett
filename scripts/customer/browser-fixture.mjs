@@ -47,6 +47,13 @@ const server=createServer(async(req,res)=>{
       if(value.freeMonthlyNano!==undefined)db.service.quota.config.plans.free.monthlyNano=value.freeMonthlyNano
       if(value.upgradeUserId)await db.sql.query("UPDATE ft_customer_access SET plan='paid',paid_from=$2,paid_until=$3 WHERE user_id=$1",[value.upgradeUserId,new Date(),new Date(Date.now()+31*86400000)])
       if(value.expireUserId)await db.sql.query("UPDATE ft_customer_access SET paid_from=$2,paid_until=$3 WHERE user_id=$1",[value.expireUserId,new Date(Date.now()-32*86400000),new Date(Date.now()-86400000)])
+      if(value.administratorUserId) {
+        db.service.quota.config.adminUnlimited=true;db.service.quota.config.globalMonthlyNano=null
+        await db.pool.query(`INSERT INTO ft_admin_user(id,name,email,"emailVerified",role)
+          SELECT 'fixture-admin-'||id,name,email,true,'admin' FROM ft_customer_user WHERE id=$1
+          ON CONFLICT(email) DO UPDATE SET role='admin',banned=false`,[value.administratorUserId])
+      }
+      if(value.revokeAdministratorUserId)await db.pool.query("UPDATE ft_admin_user SET role='viewer' WHERE email=(SELECT email FROM ft_customer_user WHERE id=$1)",[value.revokeAdministratorUserId])
       res.setHeader('Content-Type','application/json');res.end(JSON.stringify({modelCalls}));return
     }
     if(url.pathname.startsWith('/api/customer/'))return account(req,res)

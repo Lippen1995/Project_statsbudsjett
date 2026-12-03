@@ -23,7 +23,7 @@ function Controls() {
     {!data ? <p role="status">Henter driftskontroll …</p> : <>
       <div className="ad-stat-grid">
         <Stat label="Nye modellkall" value={data.paused ? 'Stanset' : 'Åpne'} note={data.usage.blocked ? 'Separat kostnadsstopp er aktivt.' : `Sist endret ${date(data.changedAt)}`} />
-        <Stat label="Global kostnad denne måneden" value={usd(data.usage.spentNano)} note={`${usd(data.usage.heldNano)} reservert · grense ${usd(data.usage.limitNano)}`} />
+        <Stat label="Global kostnad denne måneden" value={usd(data.usage.spentNano)} note={`${usd(data.usage.heldNano)} reservert · ${data.usage.configured && data.usage.limitNano === null ? 'Ingen global månedsgrense' : 'grense ' + usd(data.usage.limitNano)}`} />
         <Stat label="Køkontroll mottatt" value={<span className="ad-operation-time">{date(data.queue.receivedAt)}</span>} note={`Sendt ${date(data.queue.sentAt)}`} />
         <Stat label="Kontrollert sikkerhetskopi" value={<span className="ad-operation-time">{date(data.backup.verifiedAt)}</span>} note={data.backup.failed ? 'Siste forsøk feilet. Følg gjenopprettingsrutinen.' : `Daglig vedlikehold ${date(data.maintenanceAt)}`} />
       </div>

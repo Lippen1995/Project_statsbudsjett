@@ -19,7 +19,10 @@ export function quotaConfig(environment=process.env) {
   if(!text)return {ready:false,priceVersion}
   let value
   try {value=typeof text==='string'?JSON.parse(text):text}catch {throw Error('Ugyldig Sven-kvoteoppsett.')}
-  if(value.version!==1||!value.plans||!Number.isSafeInteger(value.globalMonthlyNano)||value.globalMonthlyNano<1)throw Error('Sven mangler global grense eller kontoplaner.')
+  // null is an explicit operator choice, never a fallback for missing/bad input.
+  if(value.version!==1||!value.plans||value.globalMonthlyNano!==null&&(!Number.isSafeInteger(value.globalMonthlyNano)||value.globalMonthlyNano<1))throw Error('Sven mangler global grense eller kontoplaner.')
+  const adminUnlimited=value.adminUnlimited??false
+  if(typeof adminUnlimited!=='boolean')throw Error('Ugyldig administratortilgang til Sven.')
   const plans={}
   for(const name of ['free','paid']) {
     const plan=value.plans[name]
@@ -31,7 +34,7 @@ export function quotaConfig(environment=process.env) {
   if(!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens>128000||maxOutputTokens<1||!Number.isSafeInteger(minOutputTokens)||minOutputTokens<1||minOutputTokens>maxOutputTokens)throw Error('Ugyldig grense for modellutdata.')
   const toolInputReserveTokens=value.toolInputReserveTokens??16000
   if(!Number.isSafeInteger(toolInputReserveTokens)||toolInputReserveTokens<16000||toolInputReserveTokens>1_000_000)throw Error('Ugyldig inputreserve for kildeverktøy.')
-  return {ready:true,priceVersion,plans,globalMonthlyNano:safeAmount(value.globalMonthlyNano),maxOutputTokens,minOutputTokens,toolInputReserveTokens}
+  return {ready:true,priceVersion,plans,globalMonthlyNano:value.globalMonthlyNano===null?null:safeAmount(value.globalMonthlyNano),adminUnlimited,maxOutputTokens,minOutputTokens,toolInputReserveTokens}
 }
 
 export function quotaPeriod(date=new Date()) {

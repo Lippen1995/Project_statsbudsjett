@@ -21,6 +21,8 @@ Testkvoten har en samlet grense på **2 USD per måned**, samme testgrense for g
 
 ## Gjenværende eksternt oppsett
 
+Kontrollert på nytt 3. desember: Preview mangler fortsatt databasekobling, Resend-nøkkel og verifisert avsender. Vercel-prosjektet har ingen tilkoblet database-/e-postconnector tilgjengelig gjennom dagens verktøy. Ingen hemmelighet er hentet ut eller kopiert fra Production. Production har nå et uttrykkelig oppsett uten global månedsgrense og med kvotefri admin etter Simens valg; dette endrer ikke Previewens midlertidige 2 USD-budsjett. Det erstatter heller ikke ekte testmiljø eller full brukerreise.
+
 1. Opprett en isolert, tom Neon-testdatabase eller en gren med bare skjema. Ikke kopier produksjonsdata eller gi Preview produksjonsforbindelsen. Bruk egen databasebruker. Kontroller prosjekt, gren og database før forbindelsen lagres som `DATABASE_URL` bare for Preview.
 2. Legg inn Resend-nøkkel og verifisert avsender for Preview. Avklar mottaker før det sendes bekreftelses- eller gjenopprettingspost til en person.
 3. Kontroller miljømetadata på nytt. En ny Development-nøkkel er ikke en del av denne listen.

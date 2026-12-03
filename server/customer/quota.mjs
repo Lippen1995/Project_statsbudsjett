@@ -10,7 +10,18 @@ export async function assertModelWorkAllowed(db) {
 export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date()}) {
   const sql=async(text,values)=>(await pool.query(text,values)).rows
   const ownerHash=id=>createHmac('sha256',secret).update('sven-meter-owner:'+id).digest('hex')
+  async function unlimitedAdministrator(db,userId) {
+    if(!config.adminUnlimited)return false
+    const [schema]=await db("SELECT to_regclass('ft_admin_user') IS NOT NULL AS ready")
+    if(!schema.ready)return false
+    // Both identity and role come from the database. Customer payloads and
+    // display preferences never grant this financial exemption or admin APIs.
+    const [admin]=await db(`SELECT a.id FROM ft_admin_user a JOIN ft_customer_user c ON lower(a.email)=lower(c.email)
+      WHERE c.id=$1 AND c."emailVerified"=true AND a.role='admin' AND a.banned=false`,[userId])
+    return Boolean(admin)
+  }
   async function entitlement(db,userId) {
+    if(await unlimitedAdministrator(db,userId))return {plan:'admin',period:{...quotaPeriod(now()),key:'admin:'+quotaPeriod(now()).key},unlimited:true}
     const [row]=await db('SELECT plan,paid_from,paid_until FROM ft_customer_access WHERE user_id=$1',[userId])
     if(row?.plan==='paid'&&row.paid_from&&new Date(row.paid_from)<=now()&&row.paid_until&&new Date(row.paid_until)>now()) {
       const start=new Date(row.paid_from).toISOString(),end=new Date(row.paid_until).toISOString()
@@ -19,22 +30,22 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
     return {plan:'free',period:quotaPeriod(now())}
   }
   async function summary(user) {
-    const {plan:currentPlan,period}=await entitlement(sql,user.id),globalPeriod=quotaPeriod(now())
+    const {plan:currentPlan,period,unlimited=false}=await entitlement(sql,user.id),globalPeriod=quotaPeriod(now())
     if(!config.ready)return {ready:false,plan:currentPlan,period,remaining:0,usedPercent:0,totalUsedPercent:0,extraPercent:null,blocked:true,models:[]}
     const [row]=await sql('SELECT * FROM ft_customer_quota_period WHERE owner_id=$1 AND period=$2',[user.id,period.key])
     const credits=await sql('SELECT * FROM ft_customer_quota_credit WHERE owner_id=$1 AND valid_from<=$2 AND (expires_at IS NULL OR expires_at>$2) ORDER BY created_at,id',[user.id,now()])
     const [global]=await sql('SELECT * FROM ft_customer_quota_global WHERE period=$1',[globalPeriod.key])
     const [control]=await sql('SELECT paused FROM ft_customer_operations WHERE id=1')
     const [unknown]=await sql("SELECT count(*)::int AS count FROM ft_customer_meter WHERE owner_id=$1 AND state IN ('reserved','running','unknown')",[user.id])
-    const included=config.plans[currentPlan].monthlyNano,spent=amount(row?.spent),held=amount(row?.held)
+    const included=unlimited?null:config.plans[currentPlan].monthlyNano,spent=amount(row?.spent),held=amount(row?.held)
     const extra=credits.reduce((sum,row)=>sum+amount(row.amount),0),extraSpent=credits.reduce((sum,row)=>sum+amount(row.spent),0),extraHeld=credits.reduce((sum,row)=>sum+amount(row.held),0)
     const extraRemaining=credits.reduce((sum,row)=>sum+Math.max(0,amount(row.amount)-amount(row.spent)-amount(row.held)),0)
-    const remaining=Math.max(0,included-spent-held)+extraRemaining
-    return {ready:true,plan:currentPlan,period,included,spent,held,extra,extraSpent,extraHeld,extraRemaining,remaining,
+    const remaining=unlimited?null:Math.max(0,included-spent-held)+extraRemaining
+    return {ready:true,plan:currentPlan,period,unlimited,included,spent,held,extra,extraSpent,extraHeld,extraRemaining,remaining,
       usedPercent:included?spent/included*100:0,totalUsedPercent:included+extra?(spent+extraSpent)/(included+extra)*100:0,
       extraPercent:extra?extraRemaining/extra*100:null,unresolved:unknown?.count??0,
-      blocked:!control||control.paused||Boolean(global?.blocked)||amount(global?.spent)+amount(global?.held)>=config.globalMonthlyNano,
-      models:config.plans[currentPlan].models,priceVersion}
+      blocked:!control||control.paused||Boolean(global?.blocked)||!unlimited&&config.globalMonthlyNano!==null&&amount(global?.spent)+amount(global?.held)>=config.globalMonthlyNano,
+      models:config.plans[unlimited?'paid':currentPlan].models,priceVersion}
   }
   async function transaction(period,userId,work,{requireUser=true}={}) {
     const client=await pool.connect()
@@ -55,8 +66,8 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
   async function allowed(user,model) {
     if(!config.ready)throw customerError('Sven-kapasiteten er ikke konfigurert ennå.',503)
     await assertModelWorkAllowed(sql)
-    const {plan:currentPlan}=await entitlement(sql,user.id)
-    if(!config.plans[currentPlan].models.includes(model))throw customerError('Denne modellen er ikke inkludert i abonnementet ditt.',403)
+    const {plan:currentPlan,unlimited}=await entitlement(sql,user.id)
+    if(!config.plans[unlimited?'paid':currentPlan].models.includes(model))throw customerError('Denne modellen er ikke inkludert i abonnementet ditt.',403)
   }
   async function maintain(period) {
     return transaction(period,null,async db=>{
@@ -80,19 +91,19 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
         if(previous.digest!==digest)throw customerError('Innsendingen er endret. Opprett en ny analyse.',409)
         throw customerError('Modellkallet er allerede registrert. Hent resultatet for samme innsending; et uavklart kall gjentas ikke automatisk.',409)
       }
-      const {plan:currentPlan,period:ownerPeriod}=await entitlement(db,userId),included=config.plans[currentPlan].monthlyNano
-      if(!config.plans[currentPlan].models.includes(model))throw customerError('Denne modellen er ikke inkludert i abonnementet ditt.',403)
+      const {plan:currentPlan,period:ownerPeriod,unlimited=false}=await entitlement(db,userId),included=unlimited?null:config.plans[currentPlan].monthlyNano
+      if(!config.plans[unlimited?'paid':currentPlan].models.includes(model))throw customerError('Denne modellen er ikke inkludert i abonnementet ditt.',403)
       await db('INSERT INTO ft_customer_quota_period(owner_id,period) VALUES($1,$2) ON CONFLICT DO NOTHING',[userId,ownerPeriod.key])
       const [balance]=await db('SELECT * FROM ft_customer_quota_period WHERE owner_id=$1 AND period=$2',[userId,ownerPeriod.key])
       const credits=await db('SELECT * FROM ft_customer_quota_credit WHERE owner_id=$1 AND valid_from<=$2 AND (expires_at IS NULL OR expires_at>$2) ORDER BY expires_at NULLS LAST,created_at,id FOR UPDATE',[userId,now()])
-      const includedFree=Math.max(0,included-amount(balance.spent)-amount(balance.held))
+      const includedFree=unlimited?Infinity:Math.max(0,included-amount(balance.spent)-amount(balance.held))
       const available=includedFree+credits.reduce((sum,row)=>sum+Math.max(0,amount(row.amount)-amount(row.spent)-amount(row.held)),0)
       if(global.blocked)throw customerError('Sven har midlertidig stanset nye analyser. Prøv igjen senere.',503)
-      const globalFree=Math.max(0,config.globalMonthlyNano-amount(global.spent)-amount(global.held))
+      const globalFree=unlimited||config.globalMonthlyNano===null?Infinity:Math.max(0,config.globalMonthlyNano-amount(global.spent)-amount(global.held))
       let quote
       try {quote=reservationQuote(model,params,config,Math.min(available,globalFree))}
       catch(error){if(globalFree<available&&error.status===402)throw customerError('Sven har nådd den samlede kapasitetsgrensen. Prøv igjen senere.',503);throw error}
-      const funding={period:ownerPeriod.key,included:Math.min(includedFree,quote.reservedNano),credits:[],
+      const funding={period:ownerPeriod.key,included:Math.min(includedFree,quote.reservedNano),credits:[],...(unlimited?{administrator:true}:{}),
         ...(quote.tools?{toolLimits:quote.tools.map(({type,max_uses})=>({type,max_uses}))}:{})}
       let rest=quote.reservedNano-funding.included
       for(const credit of credits) {
@@ -161,13 +172,17 @@ export function customerQuota({pool,secret,config=quotaConfig(),now=()=>new Date
       try {
         await client.query('BEGIN')
         await assertModelWorkAllowed(async(...args)=>(await client.query(...args)).rows)
+        const {rows:[meter]}=await client.query('SELECT owner_id,funding FROM ft_customer_meter WHERE id=$1',[ticket.id])
+        if(meter?.funding.administrator&&!await unlimitedAdministrator(async(...args)=>(await client.query(...args)).rows,meter.owner_id)) {
+          throw Object.assign(customerError('Administratortilgangen er endret. Start en ny analyse med gjeldende tilgang.',403),{adminAccessRevoked:true})
+        }
         const {rows:started}=await client.query("UPDATE ft_customer_meter SET state='running',lease_until=$2,updated_at=now() WHERE id=$1 AND state='reserved' AND owner_id IS NOT NULL RETURNING id",[ticket.id,new Date(now().getTime()+330000)])
         if(!started.length)throw customerError('Modellkallet er allerede startet eller kontoen er slettet. Hent status for samme innsending.',409)
         await client.query('COMMIT')
       }catch(error){await client.query('ROLLBACK');throw error}
       finally{client.release()}
     }catch(error){
-      if(error.workPaused){await record(ticket,null,{rejected:true});error.notBilled=true;error.meterFinalized=true}
+      if(error.workPaused||error.adminAccessRevoked){await record(ticket,null,{rejected:true});error.notBilled=true;error.meterFinalized=true}
       throw error
     }
     let recorded=false,finalized=false

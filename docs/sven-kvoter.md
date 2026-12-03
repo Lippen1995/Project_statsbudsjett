@@ -8,7 +8,7 @@ Simen bekreftet 26. november 2026 **314 NOK eks. mva. per måned** og at ekstra 
 
 Følgende er fastsatte lanseringsvilkår. Produksjonskvote og betaling er ikke aktivert av denne definisjonen:
 
-Vilkårene er samlet i `server/customer/offering.mjs`, med Simens bekreftelse datert 2. desember. Mobilklargjøringen lager abonnementssidens opplysninger fra denne kilden. Kjøp er fortsatt stengt til betalingskoblingen er klar. Definisjonen oppretter ingen kunde-, kreditt- eller betalingsrettighet. `node scripts/customer/offer.mjs show` viser vilkårene. Generering av kvoteoppsett krever en eksplisitt global appgrense. Ingen Vercel-verdi endres av verktøyet.
+Vilkårene er samlet i `server/customer/offering.mjs`, med Simens bekreftelse datert 2. desember. Mobilklargjøringen lager abonnementssidens opplysninger fra denne kilden. Kjøp er fortsatt stengt til betalingskoblingen er klar. Definisjonen oppretter ingen kunde-, kreditt- eller betalingsrettighet. `node scripts/customer/offer.mjs show` viser vilkårene. Den 3. desember valgte Simen ingen global app-/Anthropic-månedsgrense og kvotefri administratorbruk. `node scripts/customer/offer.mjs quota --no-global-limit --admin-unlimited` lager det uttrykkelig valgte oppsettet. Verktøyet endrer ingen Vercel-verdi.
 
 | Tilgang | Kundepris | Vektet kapasitet | Modeller og periode |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Dette er interne kostnadsbudsjetter. Kunden ser prosent, reservasjoner og neste 
 
 Som **regneeksempel**, ikke målt gjennomsnitt: 10 000 ordinære inputtokens, 2 000 outputtokens, 100 000 cachelesinger, 2 000 femminutters cacheskrivinger og to søk koster 0,075 USD med Sonnet eller 0,13 USD med Opus etter prislisten nedenfor. Et budsjett på 8 USD rommer omtrent 106 slike Sonnet-eksempler. En faktisk analyse kan ha flere modelltrinn og et helt annet forbruk. Reelle pilottall og valuta-/driftskostnader skal kontrolleres før kapasiteten aktiveres.
 
-Det globale driftsbudsjettet må også dimensjoneres. Dersom alle bruker hele den fastsatte rammen, krever 25 gratis og 5 betalende kontoer 65 USD, 50 gratis og 10 betalende 130 USD, og 100 gratis og 25 betalende 300 USD per måned, før påfyll og annen bruk. Dette er kapasitetsbudsjetter, ikke målt forbruk. En leverandørgrense velges derfor uttrykkelig; den utledes ikke fra abonnementsprisen. Ved en illustrativ valutakurs på 11 NOK/USD koster en brukt betalt ramme 88 NOK og et brukt påfyll 11 NOK før øvrig drift/betalingskostnader. Dette er et scenario, ikke en kontrollert dagskurs eller en fortjenestegaranti.
+**Driftsvalg 3. desember:** Ingen fast global månedsgrense og ingen kvote for administratorbruk. Abonnement og påfyll finansierer kundebruk etter Simens beslutning; dette endrer ikke kundenes kjøpte kapasitet eller gratisramme. Faktisk kostnad registreres fortsatt. Gratisbruk, administrasjon og øvrige driftskostnader er ikke dekket av et automatisk løfte om fortjeneste fra kvotemotoren.
 
 ## Prisgrunnlag
 
@@ -49,7 +49,7 @@ Et uventet faktisk forbruk over reservasjonen registreres i sin helhet; det kutt
 
 Kontrollert 2. desember: det opprinnelige forslaget kunne reservere mer for et mulig søke-/hentetrinn enn gratisrammen tillot. Reservasjonen tilpasser nå de største verktøygrensene til faktisk ledig kapasitet, med minst én bruk av hvert valgt verktøy. De godkjente grensene sendes til leverandøren og registreres sammen med reservasjonen. Inputreserven, avregningen, uavklart forbruk og den globale sperren beholdes. Hvis selv minste kildearbeid og svar ikke får plass, stanses kallet før leverandørstart. Dette er kontrollert uten fakturerbare kall, og er ikke en live kalibrering av analysepris eller kvalitet.
 
-Før lansering må også en uavhengig, faktisk kostnadsgrense settes og kontrolleres på Anthropic-workspacet. Appens globale grense hindrer nye reservasjoner; den kan ikke garantere fakturabeløpet for et allerede påbegynt eksternt modellkall. Denne driftskontrollen og live kalibrering av verktøyreserven gjenstår i SVEN-L09/SVEN-L10.
+Simen har uttrykkelig valgt bort den tidligere foreslåtte leverandørgrensen. Den er derfor ikke et lanseringskrav. Appen endrer ingen eksisterende kontobegrensning hos Anthropic. Teknisk maksutdata per kall, vern mot dobbeltstart, avregning, ukjent forbruk og operatørens nødstopp beholdes. Live kalibrering av verktøyreserven gjenstår i SVEN-L10.
 
 ## Avbrudd, kvotestopp og gjenopptak
 
@@ -73,7 +73,11 @@ Den automatiske driftskopien omfatter fra 1. desember også konto-, tilgangs-, k
 
 ## Konfigurasjon og mobilklient
 
-`FELLESTALL_SVEN_QUOTAS` er et JSON-objekt i servermiljøet. Det inneholder `version: 1`, `plans.free.monthlyNano`, `plans.free.models`, tilsvarende `plans.paid`, og `globalMonthlyNano`. Valgfrie felt er `maxOutputTokens` (standard 128 000), `minOutputTokens` (1 024) og `toolInputReserveTokens` (16 000). Modellene må ha et kjent prisskjema. Manglende konfigurasjon stenger betalt modellarbeid, mens konto og lagret innhold fortsatt er tilgjengelig. Det finnes ingen aktiv produksjonsfallback til foreslåtte kvoter eller demoens tokenverdier.
+`FELLESTALL_SVEN_QUOTAS` er et JSON-objekt i servermiljøet. Det inneholder `version: 1`, `plans.free.monthlyNano`, `plans.free.models`, tilsvarende `plans.paid`, og `globalMonthlyNano`. Globalgrensen er et positivt heltall eller uttrykkelig `null` for ingen grense; manglende felt, null kroner, tekst og ugyldige tall avvises. `adminUnlimited: true` åpner kvotefri bruk bare for en e-postbekreftet kundekonto med samme adresse som en aktiv, ikke sperret `admin` i serverens administratortabell. Rolle, adresse og bekreftelse leses fra databasen ved reservasjon; fritaket kontrolleres på nytt før leverandørstart. Klientens rolle-/planfelt gir ingen slik rettighet, og fritaket gir ikke tilgang til administrator-API-er. Hvis administratortabellen mangler, gis ingen fritak.
+
+Administratorbruk måles i en egen månedsbøtte, belaster ikke kundens tidligere gratis-/abonnementsbøtte eller ekstrasaldo, og har tilgang til de konfigurerte betalte modellene. Rollen vises som «Administrator uten kvote» uten en villedende prosentmåler. Ved tilbakekalt rolle gjelder vanlig kundetilgang på nytt; ubrukt ekstrasaldo er bevart. Valgfrie felt er `maxOutputTokens` (standard 128 000), `minOutputTokens` (1 024) og `toolInputReserveTokens` (16 000). Modellene må ha et kjent prisskjema. Manglende konfigurasjon stenger modellarbeid, mens konto og lagret innhold fortsatt er tilgjengelig. Det finnes ingen produksjonsfallback til demoens tokenverdier.
+
+3. desember er det godkjente oppsettet lagret som Config/plain `FELLESTALL_SVEN_QUOTAS` bare for **Production** i Fjord Insight / fellestall og lest tilbake med identisk innhold. Preview-verdien er uendret. `FELLESTALL_SVEN_ENABLED` er fortsatt ikke konfigurert for Production; ingen ny utrulling eller modellaktivering er utført. Miljøoppsettet krever den nye kodeversjonen som støtter uttrykkelig `null` og administratorfritak.
 
 `GET /api/customer/usage` og kontoens øktsvar returnerer kundens egen periode, avregnet bruk, reservasjoner, ekstrasaldo og modelltilgang. Mobilen oppdaterer etter arbeid, ved fokus og under aktiv bruk. Måleren viser brukt og reservert kapasitet; en lokal `svenCapacity`-verdi er uten økonomisk virkning. Den gamle gratis påfyllsbekreftelsen er sperret. Kjøpsknappen forklarer at betaling ennå ikke er koblet til previewen og gir ingen kunstig kreditt.
 
@@ -94,6 +98,8 @@ Vercel-kontoen har en Stripe Marketplace-installasjon, men den er ikke koblet ti
 Betalingskoblingen tas til slutt, etter øvrig produktarbeid og pilot, etter Simens prioritering 1. desember. Når dette arbeidet starter, krever Marketplace-veiledningen «provision first, then build». Før checkout og betalingshendelser implementeres, kobles derfor et [Stripe-testmiljø via Vercel Marketplace](https://vercel.com/marketplace/stripe) til prosjektet `fellestall`, enten i dashbordet eller etter CLI-innlogging. Deretter følger abonnement, påfyll, signaturkontroll, idempotens og oppsigelse mot denne ressursen. Betaling skal testes før endelig lanseringsbeslutning; den blokkerer ikke det øvrige produktarbeidet.
 
 ## Verifikasjon
+
+3. desember består alle **225 backendtester og 245 frontendtester**, samt bygg/SEO. `scripts/customer/unlimited.test.mjs` består med fem nye kontroller av eksplisitt ingen global grense, fortsatt atomisk kundekvote/kreditt, serverbekreftet administrator, tilbakekalt/sperret tilgang og fortsatt avregning/nødstopp/ukjent forbruk. Abonnementssidens nettleserprøve består også med faktisk serverbekreftet adminrolle, begge modeller, «Administrator uten kvote», ingen prosentmåler og tilbakefall til gratis når rollen fjernes. Modell og e-post er kontrollerte testresponser; ingen fakturerbare kall eller kjøp er utført.
 
 `scripts/customer/quota.test.mjs` bruker isolert PostgreSQL/PGlite og kontrollerte leverandørresponser. Den dekker prisvekting, to instanser, arbeidstoken, leverandørduplikater, global grense, konto-/modellegenskaper, avbrudd, delmåling, periodeskifte, betalt periode over månedsskifte, utløp, ekstra kreditt, sletting, faktisk chatguard og visuell fillesing. Regnskapsmålinger og ukjent status testes også med en faktisk SSE-parser og en avbrutt modellstrøm.
 

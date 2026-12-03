@@ -105,6 +105,24 @@ try {
   assert.equal(await page.locator('[data-customer-plan-mark="free"]').isVisible(),true)
   assert.equal(await page.locator('[data-customer-plan-mark="paid"]').isVisible(),false)
   assert.equal(await page.evaluate('saved.talks.length'),1)
+  // A trusted local operator grants the existing database admin role. The
+  // deployed customer API has no grant/revoke route and ignores client roles.
+  await ctx.request.post(base+'/__test/quota',{data:{administratorUserId:account.user.id}})
+  await refresh();assert.match(await status().textContent(),/Administrator uten kvote/)
+  assert.match(await status().textContent(),/Claude Opus 5\.5/)
+  assert.equal(await status().locator('progress').count(),0)
+  assert.equal(await page.locator('[data-customer-plan-mark]:visible').count(),0)
+  await page.goto(base+'/#sven')
+  await page.waitForFunction(()=>window.FellestallCustomer.usage?.unlimited===true)
+  assert.match(await page.locator('#quota-meter').textContent(),/Administrator · uten kvote/)
+  assert((await page.evaluate('window.FellestallCustomer.monthlyQuota().remaining'))>0)
+  await page.locator('#quota-meter').click()
+  await page.getByRole('link',{name:'Se abonnement og kapasitet'}).click()
+  await settled();await status().scrollIntoViewIfNeeded()
+  await page.screenshot({path:resolve(artifacts,'subscription-administrator.png')})
+  await ctx.request.post(base+'/__test/quota',{data:{revokeAdministratorUserId:account.user.id}})
+  await refresh();assert.match(await status().textContent(),/Gratisversjon/)
+  assert.equal((await(await ctx.request.get(base+'/api/customer/usage')).json()).unlimited,false)
   // Fault and edge-state presentation uses controlled read-only API replies.
   // No credit, provider measurement or payment is created by these replies.
   let override={status:503,body:{error:'Kontrollert nettverksfeil'}}
@@ -141,5 +159,5 @@ try {
     if(theme==='dark'&&width===390){await status().scrollIntoViewIfNeeded();await page.screenshot({path:resolve(artifacts,'subscription-dark.png')})}
   }
   assert.deepEqual(errors,[])
-  console.log('PASS: abonnementsside for gjest, gratis og betalt konto; faktisk servermåling, oppdatering og utløpt tilgang uten tapt historikk; reservasjon/ekstrasaldo, nettverksfeil, tom/manglende kapasitet, tastatur og 320/390/760 px i lyst/mørkt tema. Betaling er ikke aktivert eller verifisert.')
+  console.log('PASS: abonnementsside for gjest, gratis, betalt og kvotefri administrator; faktisk servermåling, oppdatering, utløpt og tilbakekalt tilgang uten tapt historikk; reservasjon/ekstrasaldo, nettverksfeil, tom/manglende kapasitet, tastatur og 320/390/760 px i lyst/mørkt tema. Betaling er ikke aktivert eller verifisert.')
 } finally {await ctx.close();await browser.close()}

@@ -55,7 +55,7 @@ node scripts/customer/backup.mjs verify-restore /privat/sven-innhold.backup.json
 
 Før en reell driftsgjenoppretting må skriving/sletting stanses og **en ny slettelogg hentes fra det gjeldende systemet før det erstattes**. Loggen fra selve den gamle sikkerhetskopien er utilstrekkelig. Oppbevar logg og nøkkelgrunnlag separat fra databasekopien. Bytte av innloggingshemmelighet uten innholdsmigrering gjør eksisterende kryptert innhold uleselig; en planlagt nøkkelrotasjon må bevare gamle nøkler til data og kopier er migrert.
 
-1. desember er et privat Vercel Blob-lagringsmål i Frankfurt opprettet og prøvd med syntetiske data, nektet anonym tilgang, kontrollert tilbakelesing og automatisk utløp innen 30 dager. Daglig produksjonsbackup og ny driftskontroll er pakket, men aktiveres først med godkjent publisering. Det er ikke tatt noen faktisk kundekopi fra produksjon. Første produksjonskopi, reell beredskapsdeployment og leverandørkontoens harde kostnadsgrense skal bekreftes før LIVE; se [driftsrutinen](sven-drift.md).
+1. desember er et privat Vercel Blob-lagringsmål i Frankfurt opprettet og prøvd med syntetiske data, nektet anonym tilgang, kontrollert tilbakelesing og automatisk utløp innen 30 dager. Daglig produksjonsbackup og ny driftskontroll er pakket, men aktiveres først med godkjent publisering. Det er ikke tatt noen faktisk kundekopi fra produksjon. Første produksjonskopi og reell beredskapsdeployment skal bekreftes ved utrulling; se [driftsrutinen](sven-drift.md). Den tidligere foreslåtte leverandørgrensen er valgt bort av Simen 3. desember.
 
 ## Kontrollbevis
 

@@ -50,19 +50,19 @@ window.FellestallCapacity=(api,{request})=>{
   api.monthlyQuota=()=>{
     const usage=api.usage||{};
     const reset=usage.period?new Date(usage.period.resetAt).toLocaleDateString('nb-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'long',year:'numeric'}):'når kapasiteten er konfigurert';
-    return {...usage,remaining:usage.ready&&!usage.blocked&&usage.remaining>0?Number.MAX_SAFE_INTEGER:0,
+    return {...usage,remaining:usage.ready&&!usage.blocked&&(usage.unlimited||usage.remaining>0)?Number.MAX_SAFE_INTEGER:0,
       usedPercent:usage.usedPercent??0,totalUsedPercent:usage.totalUsedPercent??0,extraPercent:usage.extraPercent??null,reset};
   };
   api.capacityMeter=()=>{
     const usage=api.usage||{},total=(usage.included||0)+(usage.extra||0),used=(usage.spent||0)+(usage.extraSpent||0),held=(usage.held||0)+(usage.extraHeld||0);
     const busy=total?(used+held)/total*100:0;
-    const label=!usage.ready?'Kapasitet ikke konfigurert':usage.blocked?'Nye analyser er stanset':`${percent.format(total?used/total*100:0)} % brukt${held?' · '+percent.format(total?held/total*100:0)+' % reservert':''}`;
+    const label=!usage.ready?'Kapasitet ikke konfigurert':usage.blocked?'Nye analyser er stanset':usage.unlimited?'Administrator · uten kvote':`${percent.format(total?used/total*100:0)} % brukt${held?' · '+percent.format(total?held/total*100:0)+' % reservert':''}`;
     return `<span class="quota-meter-row"><span class="quota-label">Kapasitet</span><strong>${esc(label)}</strong><span class="quota-track" aria-hidden="true"><span style="width:${Math.max(0,Math.min(100,busy))}%"></span></span></span>`;
   };
   function capacityDetails() {
     const usage=api.usage||{},quota=api.monthlyQuota(),held=(usage.held||0)+(usage.extraHeld||0),total=(usage.included||0)+(usage.extra||0);
-    return `<p><strong>${usage.plan==='paid'?'Betalt versjon':'Gratisversjon'}</strong></p>
-      ${usage.ready?`<p>${percent.format(quota.totalUsedPercent)} % brukt i perioden. ${held?percent.format(total?held/total*100:0)+' % er reservert for arbeid som ikke er ferdig avregnet.':''}</p><p class="note">Ny periode starter ${esc(quota.reset)}. Modell, svarlengde, kildearbeid og cachebruk påvirker forbruket.</p>`:'<p role="status">Kapasitetsgrensene er ikke konfigurert. Du kan fortsatt åpne og eksportere lagret arbeid.</p>'}
+    return `<p><strong>${usage.unlimited?'Administrator uten kvote':usage.plan==='paid'?'Betalt versjon':'Gratisversjon'}</strong></p>
+      ${usage.ready?usage.unlimited?'<p>Administratorbruk har ingen kapasitetskvote. Forbruk registreres fortsatt. Ekstra kapasitet på kontoen belastes ikke.</p>':`<p>${percent.format(quota.totalUsedPercent)} % brukt i perioden. ${held?percent.format(total?held/total*100:0)+' % er reservert for arbeid som ikke er ferdig avregnet.':''}</p><p class="note">Ny periode starter ${esc(quota.reset)}. Modell, svarlengde, kildearbeid og cachebruk påvirker forbruket.</p>`:'<p role="status">Kapasitetsgrensene er ikke konfigurert. Du kan fortsatt åpne og eksportere lagret arbeid.</p>'}
       ${usage.unresolved?'<p role="status">Noe forbruk avventer bekreftelse. Reservasjonen beholdes til forbruket er avklart.</p>':''}
       ${usage.blocked?'<p role="status">Nye analyser er midlertidig stanset. Lagret arbeid er tilgjengelig.</p>':''}
       ${usage.extra?`<p>Ekstra kapasitet: ${percent.format(usage.extraPercent??0)} % igjen.</p>`:''}`;
@@ -76,6 +76,12 @@ window.FellestallCapacity=(api,{request})=>{
     const total=usage.included+usage.extra,used=usage.spent+usage.extraSpent,held=usage.held+usage.extraHeld;
     const fraction=total?used/total*100:0,reserved=total?held/total*100:0;
     const modelNames=usage.models.map(id=>(typeof models!=='undefined'?models:[]).find(model=>model.id===id)?.label||id).join(', ');
+    if(usage.unlimited)return `<p class="subscription-plan-name">Administrator uten kvote</p>
+      <p>Administratorbruk har ingen kapasitetskvote. Forbruk registreres fortsatt. Du trenger ikke kjøpe abonnement eller ekstra kapasitet for denne tilgangen.</p>
+      <dl class="subscription-facts"><div><dt>Tilgjengelige modeller</dt><dd>${esc(modelNames)}</dd></div></dl>
+      ${usage.extra?'<p>Ekstra kapasitet på kontoen beholdes og belastes ikke ved administratorbruk.</p>':''}
+      ${usage.unresolved?'<p class="subscription-message">Noe forbruk avventer bekreftelse. Samme kall gjentas ikke automatisk.</p>':''}
+      ${usage.blocked?'<p class="subscription-message">Nye analyser er midlertidig stanset. Lagret arbeid er tilgjengelig.</p>':''}`;
     return `<p class="subscription-plan-name">${plan}</p>
       <p id="subscription-progress-label">${percent.format(fraction)} % av kapasiteten er brukt.</p>
       <progress class="subscription-progress" max="100" value="${Math.min(100,Math.max(0,fraction))}" aria-labelledby="subscription-progress-label"></progress>

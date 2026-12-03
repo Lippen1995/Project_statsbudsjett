@@ -31,13 +31,13 @@ export function topupQuote(quantity,{offer=launchOffering}={}) {
   return {offerVersion:offer.version,currency:offer.currency,quantity,unitPriceExVatOre,totalExVatOre,amountNano,expiresAt:null}
 }
 
-export function offeringQuotas({globalMonthlyNano,offer=launchOffering,allowDraft=false}={}) {
+export function offeringQuotas({globalMonthlyNano,adminUnlimited=false,offer=launchOffering,allowDraft=false}={}) {
   if(!offer.approval&&!allowDraft)throw Error('Kapasitets- og påfyllsvilkårene må bekreftes før aktivering.')
-  const value={version:1,globalMonthlyNano,plans:{
+  const value={version:1,globalMonthlyNano,adminUnlimited,plans:{
     free:{monthlyNano:offer.free.monthlyNano,models:[...offer.free.models]},
     paid:{monthlyNano:offer.paid.monthlyNano,models:[...offer.paid.models]},
   }}
-  // Require an explicit operating budget; never invent a production cost cap.
+  // Require an explicit limit or null; never invent a production cost cap.
   quotaConfig({FELLESTALL_SVEN_QUOTAS:value})
   return value
 }

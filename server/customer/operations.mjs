@@ -46,7 +46,7 @@ export function customerOperations({pool,quota,secret,now=()=>new Date()}) {
       queue:{sentAt:state.ping_sent_at,receivedAt:state.ping_received_at},
       maintenanceAt:state.maintenance_at,backup:{at:state.backup_at,verifiedAt:state.backup_verified_at,failed:state.backup_error,manifest:state.backup_manifest},
       jobs:Object.fromEntries(jobs.map(row=>[row.job_status,row.count])),recentJobs:Object.fromEntries(recent.map(row=>[row.job_status,row.count])),stalled,
-      usage:{period:quotaPeriod(now()).key,limitNano:quota.config.globalMonthlyNano??null,spentNano:Number(global[0]?.spent??0),heldNano:Number(global[0]?.held??0),
+      usage:{period:quotaPeriod(now()).key,configured:quota.config.ready,limitNano:quota.config.globalMonthlyNano??null,spentNano:Number(global[0]?.spent??0),heldNano:Number(global[0]?.held??0),
         blocked:Boolean(global[0]?.blocked),reason:global[0]?.blocked_reason??null,meters},
       policy:operationsPolicy}
   }

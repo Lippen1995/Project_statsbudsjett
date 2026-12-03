@@ -6,7 +6,7 @@ import { customerDatabase } from './test-support.mjs'
 import { customerQuota } from '../../server/customer/quota.mjs'
 
 const configuration=globalMonthlyNano=>offeringQuotas({globalMonthlyNano,allowDraft:true})
-test('tilbudet har én kilde, skjuler interne kostnadsbeløp og krever bekreftelse og eksplisitt driftsbudsjett',()=>{
+test('tilbudet har én kilde, skjuler interne kostnadsbeløp og krever eksplisitt valg av global grense',()=>{
   const publicOffer=publicOffering()
   assert.equal(publicOffer.paid.priceExVat,314)
   assert.equal(publicOffer.confirmed,true)
@@ -20,6 +20,8 @@ test('tilbudet har én kilde, skjuler interne kostnadsbeløp og krever bekreftel
   const config=configuration(10e9)
   assert.deepEqual(config.plans.free.models,launchOffering.free.models)
   assert.equal(config.plans.paid.monthlyNano,launchOffering.paid.monthlyNano)
+  const uncapped=offeringQuotas({globalMonthlyNano:null,adminUnlimited:true})
+  assert.equal(uncapped.globalMonthlyNano,null);assert.equal(uncapped.adminUnlimited,true)
 })
 
 test('flere påfyllsrammer får serverberegnet total og kreditt; ugyldig antall kan ikke gi et tilbud',()=>{

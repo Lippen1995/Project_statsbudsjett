@@ -35,10 +35,12 @@ Prosjektet har en Sensitive `FELLESTALL_SVEN_BACKUP_BLOB_TOKEN` bare for Product
 ## Det som må bekreftes av kontoeier
 
 1. **Bekreftet 2. desember:** Fjord Insight AS, organisasjonsnummer 938 411 247. Kontakt er fortsatt `info@fjordinsight.com`.
-2. **Ikke satt, bekreftet av Simen 2. desember:** Anthropic-arbeidsområdets månedsgrense. Driftsbudsjett er lagt frem for avklaring (foreslått 250 USD hos Anthropic og 200 USD i appen). Grensen må settes i [Spend limits](https://platform.claude.com/settings/spend-limits) for arbeidsområdet som Sven-nøkkelen tilhører. Et e-postvarsel er ikke en utgiftsgrense. Dagens Vercel-tilkobling gir ikke endringstilgang i Anthropic Console, og en vanlig Developer-nøkkel gir ikke administrativ tilgang.
+2. **Avklart 3. desember:** Simen ønsker ingen global app-/Anthropic-månedsgrense og kvotefri administratorbruk. Den tidligere foreslåtte leverandørgrensen kreves derfor ikke før LIVE. Ingen innstilling hos Anthropic er endret. Faktisk kostnad og uavklart forbruk registreres fortsatt, og kundenes gratis-/betalingskvoter håndheves.
 3. Databaseprosjektets region/gjenopprettingsvindu og at leverandørkontoene brukes av riktig avtalepart. Det er ikke nødvendig å sende nøkler eller laste opp standard-DPA-er til chatten.
 
-Appens globale grense settes uttrykkelig når driftsbudsjettet er bestemt, med margin til leverandørgrensen og hensyn til annen bruk i samme konto. Ingen kostnadsgrense er funnet på eller hevet her. [Arbeidsområdedokumentasjonen](https://platform.claude.com/docs/en/manage-claude/workspaces) beskriver at organisasjonens grense også gjelder og enkelte unntak for annen bruk av standardarbeidsområdet. Sven bruker Messages API; bekreft hvilket arbeidsområde nøkkelen faktisk er knyttet til.
+Valgt appoppsett er uttrykkelig `globalMonthlyNano: null` og `adminUnlimited: true`; fravær av konfigurasjon regnes ikke som ubegrenset tilgang. [Arbeidsområdedokumentasjonen](https://platform.claude.com/docs/en/manage-claude/workspaces) beskriver at leverandørens eventuelle konto-/arbeidsområdegrenser fortsatt gjelder. Appen kan ikke oppheve disse. Sven bruker Messages API.
+
+3. desember er `FELLESTALL_SVEN_QUOTAS` opprettet bare for Production med det valgte oppsettet og de godkjente 1/8 USD-kundekvotene. Tilbakelesing stemmer. Preview-verdien er uendret, og produksjonens modellbryter er fortsatt ikke konfigurert. Metadata og tilgjengelige integrasjoner er kontrollert på nytt: ingen Resend-nøkkel/verifisert avsender eller Preview-databasekobling er tilgjengelig. Vercel-forbindelsen har ingen tilkoblet database-/e-postconnector som kan fullføre dette oppsettet her.
 
 ## Kontroll ved godkjent utrulling
 
