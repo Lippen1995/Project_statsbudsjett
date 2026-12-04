@@ -131,6 +131,7 @@ Bevis og begrensninger: [forbruk, perioder, prisforslag og kontroller](sven-kvot
 
 - [x] Abonnementssiden sammenligner gratis og betalt versjon og viser 314 NOK eks. mva. per måned. Innloggede kunder ser faktisk tilgang, modeller, forbruk, reservasjoner, ekstrasaldo og periode fra serveren. Kjøp og administrasjon er tydelig utilgjengelig frem til betalingskoblingen er klar.
 - [x] Legg inn fastsatt inkludert kapasitet, modelltilgang og påfyllsvilkår, med antallsvalg og serverberegnet pris/kapasitet for flere rammer. Kjøp venter fortsatt på betalingskoblingen.
+- [x] Klargjør separate Sensitive-felt for `STRIPE_SECRET_KEY` i Vercel Preview og Production. Opprettet og kontrollert 4. desember; begge er tomme og avventer test-/produksjonsnøkkel. Dette er ikke et ferdig betalingsoppsett.
 - [ ] En gratiskonto kan kjøpe abonnement og få riktig tilgang etter en bekreftet hendelse fra betalingsleverandøren.
 - [ ] Signaturkontroll og idempotent behandling dekker duplikate, forsinkede og omordnede betalingshendelser.
 - [ ] Oppsigelse, fornyelse og betalingsfeil gir riktig tilgang og kapasitetsperiode.
