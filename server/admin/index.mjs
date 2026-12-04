@@ -7,6 +7,7 @@ import { createHealthMonitor } from './health.mjs'
 import { createPlatform } from './platform.mjs'
 import { mailService } from './mail.mjs'
 import { waitUntil } from '@vercel/functions'
+import { svenOperationsHealth } from '../sven/operations-runtime.mjs'
 
 let handler
 let initializing
@@ -20,7 +21,7 @@ async function initialize() {
       query: async (text, values) => (await pool.query(text, values)).rows,
     }
     const github = createGithub()
-    const health = createHealthMonitor({ sql, github, origin })
+    const health = createHealthMonitor({ sql, customerHealth:svenOperationsHealth, origin })
     const mail = mailService({ sql })
     const auth = createAuth(pool, {
       ...(mail.ready

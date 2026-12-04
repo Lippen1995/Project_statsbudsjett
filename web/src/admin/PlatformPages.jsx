@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, useResource } from './api.js'
 import ServiceStatus from './ServiceStatus.jsx'
+import SvenOperations from './SvenOperations.jsx'
 import { notificationDestination } from './notificationDestination.js'
 import {
   Panel,
@@ -416,6 +417,7 @@ export function Operations() {
   const { user } = useAdmin()
   return (
     <>
+      <SvenOperations />
       <ServiceStatus />
       <Jobs />
       <RecordPanel

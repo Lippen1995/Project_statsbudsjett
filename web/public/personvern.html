@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Personvern – Fellestall.no</title>
-<meta name="description" content="Slik bruker Fellestall.no summerte besøks- og ytelsesmålinger uten besøks-ID, og slik behandles tekniske opplysninger og administratorinnlogging." />
+<meta name="description" content="Slik behandler Fellestall konto, Sven-samtaler, vedlegg, frivillig politisk profil, sikkerhetskopier og anonym bruksstatistikk." />
 <meta name="robots" content="index, follow, max-image-preview:large" />
 <link rel="canonical" href="https://fellestall.no/personvern.html" />
 <link rel="alternate" hreflang="nb-NO" href="https://fellestall.no/personvern.html" />
@@ -29,7 +29,7 @@
     Du kan utforske Fellestall uten en brukerkonto. Besøks- og ytelsesstatistikk lagres
     som summer, uten besøks-ID, informasjonskapsler eller søkeinnhold.
   </p>
-  <p class="oppdatert">Sist oppdatert 19. oktober 2026</p>
+  <p class="oppdatert">Sist oppdatert 2. desember 2026</p>
 
   <div class="boks">
     <span class="merke">Kort fortalt</span>
@@ -39,6 +39,107 @@
       i skattekalkulatoren, behandles i nettleseren og sendes ikke til statistikken.
     </p>
   </div>
+
+  <h2>Kontakt og dine rettigheter</h2>
+  <p><strong>Fjord Insight AS, organisasjonsnummer 938 411 247,</strong> er tilbyder av
+    Fellestall.no og behandlingsansvarlig for personopplysningene beskrevet her.
+    Henvendelser om Fellestall.no og behandling av personopplysninger sendes til
+    <a href="mailto:info@fjordinsight.com">info@fjordinsight.com</a>.
+    Du kan be om innsyn, retting, sletting, begrensning og dataportabilitet, og protestere
+    mot behandling basert på berettiget interesse. Du kan klage til
+    <a href="https://www.datatilsynet.no/" rel="noreferrer">Datatilsynet</a>.
+    Vi kan be deg bekrefte identiteten din før vi gir tilgang til private opplysninger.</p>
+
+  <h2>Konto og Sven</h2>
+  <p>Kontoen inneholder navn, innloggingsadresse, sikker passordhash og verifiseringsstatus.
+    En nødvendig førstepartscookie med HttpOnly og SameSite brukes til innlogging.
+    Økter utløper etter inntil sju dager uten fornyelse. Bekreftelses- og passordlenker
+    utløper etter én time. Sikkerhetsopplysninger kan omfatte IP-adresse og nettlesertype.
+    Disse opplysningene brukes for å levere kontoen og beskytte tjenesten.</p>
+  <p>Når du bruker Sven, behandler vi spørsmål, tidligere meldinger som trengs for svaret,
+    analyser, prosjekter og filene du velger å laste opp. Selve dokument-, fil- og
+    samtaleinnholdet lagres kryptert i databasen hos Neon. Navn på filer, prosjekter og
+    samtaler samt eierskap og tidspunkt lagres også som metadata i databasen.
+    Tjenesten kan dekryptere innholdet for å vise det til deg og
+    behandle forespørselen. Dette er ikke ende-til-ende-kryptering.
+    Konto- og chatbehandling som er nødvendig for å levere tjenesten bygger på avtalen
+    med deg. Sikkerhet, feilsøking og kostnadsvern bygger på vår berettigede interesse
+    i å drive en sikker tjeneste. Privat innhold inngår ikke i den offentlige statistikken.</p>
+  <p>Relevant samtaleinnhold, filutdrag og bilder sendes fra serveren til Anthropic når
+    Sven trenger dette for å svare. Svens søkeverktøy kan også sende søkeord til
+    leverandørens søketjeneste. Unngå taushetsbelagte dokumenter og personopplysninger
+    som ikke er nødvendige. Profilfeltene om politiske verv og parti brukes til visning
+    i din profil og legges ikke automatisk til i chatten.</p>
+  <p>Anthropics kommersielle API bruker etter standardvilkårene ikke innhold til modelltrening.
+    API-innhold beholdes normalt i inntil 30 dager, med unntak blant annet for håndtering
+    av misbruk og lovkrav. Dette er leverandørens regler, og sletting hos Fellestall
+    trekker ikke tilbake en forespørsel som allerede er sendt.
+    Se <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noreferrer">Anthropics oppbevaringsregler</a>
+    og <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" rel="noreferrer">regler for modelltrening</a>.</p>
+
+  <h2 id="politisk-profil">Frivillige politiske profilopplysninger</h2>
+  <p>Politiske verv og parti eller liste er frivillig. De kan bare lagres etter et eget,
+    uttrykkelig samtykke i «Min profil → Arbeid og verv». Vi registrerer valget,
+    tidspunktet og hvilken versjon av informasjonen samtykket gjelder.
+    Formålet er at du selv kan holde en samlet profil. Du kan bruke Sven uten disse
+    opplysningene. Behandlingen bygger på samtykke, også for særlige kategorier av
+    personopplysninger etter personvernforordningen artikkel 9 nr. 2 bokstav a.</p>
+  <p>Fjern avkrysningen og lagre for å trekke samtykket tilbake. Begge politiske profilfelt
+    tømmes da på kontoen. Dette påvirker ikke lovligheten av tidligere behandling.
+    Opplysninger du selv har skrevet i chat eller dokumenter må slettes der også.
+    Eldre kopier fases ut som beskrevet nedenfor.</p>
+
+  <h2>Lokal lagring, eksport og deling</h2>
+  <p>Mobilklienten beholder en kopi av kontoens innhold og endringer som venter på lagring
+    i nettleserens localStorage. Denne kopien er ikke kryptert av appen. Frakoblede
+    endringer kan bli liggende på enheten til du kobler til igjen, logger ut eller fjerner
+    nettstedets data. Unngå å bruke en delt enhet til privat arbeid. Fullført utlogging
+    og kontosletting rydder appens lokale kontokopi på denne enheten.</p>
+  <p>Under «Innstillinger → Data og lagring» kan du eksportere innholdet og laste ned
+    originalfiler. En delt lenke inneholder en egen kopi av det du deler; den kan også
+    inneholde utdrag fra private vedlegg. Alle som får lenken kan lese kopien.
+    Gjennomgå den før deling. Sletting av originalen trekker ikke tilbake lenker,
+    nedlastinger eller kopier andre allerede har mottatt.</p>
+
+  <h2>Oppbevaring og sletting</h2>
+  <p>Arbeidet og profilen beholdes til du sletter det eller kontoen. Du kan slette
+    samtaler, prosjekter og originalfiler i appen. En slettet fil kan fortsatt være
+    sitert i et lagret svar; slett også samtalen eller prosjektet for å fjerne det arbeidet.
+    Kontosletting krever passord og fjerner konto, innlogging, innhold, filer og jobber
+    fra den aktive databasen.</p>
+  <p>Krypterte kømeldinger kan ligge i inntil ett døgn. Private, krypterte sikkerhetskopier
+    har automatisk utløp innen 30 dager. Kopiene inneholder også kontodata, passordhasher,
+    tilgang og forbruksregnskap for gjenoppretting, men ikke aktive økter eller engangslenker.
+    En separat slettelogg uten innhold, navn eller e-post beholdes i inntil 90 dager,
+    med opprydding ved neste daglige vedlikehold. Den brukes ved gjenoppretting for
+    å holde slettede opplysninger og tilbaketrukne politiske profilfelt ute av eldre kopier.</p>
+  <p>Forbruksregnskap med jobb-ID, modell, tokenantall, leverandørens forespørsels-ID og
+    kostnad beholdes i inntil 90 dager etter avregning, med opprydding ved neste daglige
+    vedlikehold. Uavklart forbruk beholdes til det er avklart. Kontosletting fjerner
+    koblingen til kundekontoen; en nøkkelavledet hash brukes for sikker avstemming.
+    Utgåtte innloggingsøkter og engangslenker ryddes ved daglig vedlikehold.
+    Nøkler som begrenser innloggingsforsøk ryddes når de er over ett døgn gamle,
+    ved neste daglige vedlikehold. Tekniske driftslogger følger leverandørenes egne
+    oppbevaringsregler. Sven-loggene utelater spørsmål, svar, filnavn og rå feiltekst.</p>
+
+  <h2>Leverandører og behandlingssteder</h2>
+  <p>Vercel leverer nettsted, serverkjøring, kryptert jobbkø og privat backuplagring.
+    Neon leverer databasen, Resend sender kontobekreftelse og passordlenker, og Anthropic
+    leverer språkmodell og søkeverktøy. Resend mottar e-postadresse og engangslenken,
+    men får ikke chatinnhold fra appen. Checkly brukes til driftskontroller og mottar
+    offentlig driftsstatus, uten kundeinnhold. GitHub brukes til kode og administratorens
+    arbeidsfiler, og er ikke lager for private kundesamtaler.</p>
+  <p>Serverkjøring og appens private backuplager er satt til Frankfurt. Jobbkøen er satt
+    til US East. Leverandørbehandling og support kan skje utenfor EØS; en europeisk
+    serverregion betyr ikke at all behandling er begrenset til EØS.
+    Kontakt oss for opplysninger om databehandleravtaler og overføringsgrunnlag.</p>
+  <p>Leverandørenes standardavtaler beskriver behandlingen og relevante standard
+    personvernbestemmelser for overføringer utenfor EØS. Se
+    <a href="https://vercel.com/legal/dpa" rel="noreferrer">Vercels databehandleravtale</a>,
+    <a href="https://neon.com/platform-terms" rel="noreferrer">Neons avtalegrunnlag</a>
+    med <a href="https://www.databricks.com/legal/dpa" rel="noreferrer">Databricks' databehandleravtale</a>,
+    <a href="https://www.anthropic.com/legal/data-processing-addendum" rel="noreferrer">Anthropics databehandleravtale</a>
+    og <a href="https://resend.com/legal/dpa" rel="noreferrer">Resends databehandleravtale</a>.</p>
 
   <h2>Besøks- og ytelsesstatistikk</h2>
   <p>
@@ -61,9 +162,9 @@
 
   <h2>Hva som faktisk skjer teknisk</h2>
   <p>
-    Nettleseren din henter alt fra ett sted: Fellestall.no. Skriftene, stilarkene,
-    programkoden og tallene ligger alle her – ingen forespørsler går til noe innholdsnett,
-    noen skrifttjeneste eller noe annet domene. Én ting er likevel verdt å være åpen om.
+    Skriftene, stilarkene, programkoden og de ferdige tallfilene hentes fra Fellestall.no.
+    Konto- og Sven-forespørsler går via nettstedets API. Serveren bruker leverandørene
+    beskrevet over for å behandle dem.
   </p>
 
   <h3>Nettstedet ligger hos Vercel</h3>
@@ -89,7 +190,7 @@
     Typografien ble tidligere lastet fra Google Fonts, som betyr at nettleseren til hver
     besøkende gjorde en forespørsel til <code>fonts.googleapis.com</code>, og at Google
     dermed så IP-adressen. Skriftene ligger nå hos nettstedet selv, og de lenkene er borte.
-    Det var den ene tredjeparten siden hadde utover verten.
+    Dette unngår egne fontforespørsler fra nettleseren til Google.
   </p>
 
   <h2>Tallgrunnlaget</h2>
