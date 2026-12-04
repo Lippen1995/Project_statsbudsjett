@@ -400,15 +400,23 @@
       "note": "Fersk main og PR #86 kontrollert. Gjeldende head e2e64b13 venter på menneskelig gjennomgang. Ingen ubehandlede revisjonsønsker eller inline-kommentarer. prepare.mjs stoppet som forventet ved åpen gjennomgang. KDD-temaet beholdes i køen. Ingen ny tekst eller publisering i denne kjøringen.",
       "updatedAt": "2026-12-02T08:05:13.033Z",
       "finishedAt": "2026-12-02T08:05:13.033Z"
+    },
+    {
+      "id": "738242e6-f028-44a5-b4e0-cb6901eda026",
+      "startedAt": "2026-12-03T08:05:43.945Z",
+      "instructionCommit": "9f511c71cfa1972f3c44ffc168070f5068b095ad",
+      "state": "waiting",
+      "note": "Fersk main og PR #86 kontrollert. Gjeldende head e2e64b13 venter på menneskelig gjennomgang. Ingen ubehandlede revisjonsønsker eller inline-kommentarer. prepare.mjs stoppet som forventet ved åpen gjennomgang. KDD-temaet beholdes i køen. Ingen ny tekst eller publisering i denne kjøringen.",
+      "updatedAt": "2026-12-03T08:07:38.412Z",
+      "finishedAt": "2026-12-03T08:07:38.412Z"
     }
   ],
   "current": {
-    "id": "738242e6-f028-44a5-b4e0-cb6901eda026",
-    "startedAt": "2026-12-03T08:05:43.945Z",
-    "instructionCommit": "9f511c71cfa1972f3c44ffc168070f5068b095ad",
-    "state": "waiting",
-    "note": "Fersk main og PR #86 kontrollert. Gjeldende head e2e64b13 venter på menneskelig gjennomgang. Ingen ubehandlede revisjonsønsker eller inline-kommentarer. prepare.mjs stoppet som forventet ved åpen gjennomgang. KDD-temaet beholdes i køen. Ingen ny tekst eller publisering i denne kjøringen.",
-    "updatedAt": "2026-12-03T08:07:38.412Z",
-    "finishedAt": "2026-12-03T08:07:38.412Z"
+    "id": "c21f4c1e-bd53-4e3f-8749-cd19db5afad5",
+    "startedAt": "2026-12-04T07:59:03.896Z",
+    "instructionCommit": "38cad6f8ba4890b175cfd39502cc0f5f804c852a",
+    "state": "researching",
+    "note": "Kontrollerer kø og åpne gjennomganger",
+    "updatedAt": "2026-12-04T07:59:03.896Z"
   }
 }
